@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/base.css">
 <link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/components.css">
 <link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/styles.css">
+<script src="./hr-data.js"></script>
+<script src="./payroll-calc.js"></script>
 <link rel="stylesheet" href="app-theme.css">
 </helmet>
 
@@ -30,7 +32,7 @@
     <!-- HOME -->
     <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
       <div style="display:flex;flex-direction:column;gap:16px">
-        <span style="font-size:14px;color:var(--text-3)">こんにちは、山田 太郎 さん</span>
+        <span style="font-size:14px;color:var(--text-3)">こんにちは、{{ myName }} さん</span>
         <div style="background:var(--accent-soft);border:1px solid var(--accent-soft-border);border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;align-items:center;gap:14px">
           <span style="font-size:13px;color:var(--text-2)">{{ dateStr }}</span>
           <span style="font-size:40px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1;color:var(--text-1)">{{ timeStr }}</span>
@@ -81,7 +83,20 @@
     <!-- REQUESTS -->
     <sc-if value="{{ isReq }}" hint-placeholder-val="{{ false }}">
       <div style="display:flex;flex-direction:column;gap:14px">
-        <button onClick="{{ noop }}" style="display:flex;align-items:center;justify-content:center;gap:7px;padding:13px;border-radius:12px;border:none;background:var(--accent);color:var(--accent-on);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">{{ plusEl }}新しい申請</button>
+        <button onClick="{{ toggleReqForm }}" style="display:flex;align-items:center;justify-content:center;gap:7px;padding:13px;border-radius:12px;border:none;background:var(--accent);color:var(--accent-on);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">{{ plusEl }}新しい申請</button>
+        <sc-if value="{{ reqFormOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="background:var(--surface);border:1px solid var(--accent-soft-border);border-radius:14px;padding:15px 18px;display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:14px;font-weight:500">休暇・残業の申請</span>
+            <select value="{{ reqType }}" onChange="{{ onReqType }}" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-1);font-family:inherit;font-size:14px;cursor:pointer">
+              <sc-for list="{{ reqTypeOptions }}" as="o" hint-placeholder-count="3"><option value="{{ o }}">{{ o }}</option></sc-for>
+            </select>
+            <input value="{{ reqDetail }}" onInput="{{ onReqDetail }}" placeholder="例：7/10（金） ・ 1.0日" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-1);font-family:inherit;font-size:14px;outline:none">
+            <div style="display:flex;gap:8px">
+              <button onClick="{{ onReqSubmit }}" style="flex:1;padding:11px;border-radius:10px;border:none;background:var(--accent);color:var(--accent-on);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">申請する</button>
+              <button onClick="{{ toggleReqForm }}" style="padding:11px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-family:inherit;font-size:14px;cursor:pointer">キャンセル</button>
+            </div>
+          </div>
+        </sc-if>
         <sc-for list="{{ requests }}" as="r" hint-placeholder-count="3">
           <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px 18px;display:flex;align-items:center;gap:14px">
             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
@@ -102,12 +117,30 @@
             <button onClick="{{ pt.onClick }}" style="{{ pt.style }}">{{ pt.label }}</button>
           </sc-for>
         </div>
+        <sc-if value="{{ payDetailOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="background:var(--surface);border:1px solid var(--accent-soft-border);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:15px;font-weight:500">{{ payDetailTitle }}</span>
+              <button onClick="{{ onCloseDetail }}" style="background:transparent;border:none;color:var(--text-3);font-family:inherit;font-size:13px;cursor:pointer;padding:4px">閉じる</button>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:12px;color:var(--text-3)">差引支給額</span><span style="font-size:26px;font-weight:500;font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--accent)">{{ payDetailNet }}</span></div>
+            <div style="display:flex;flex-direction:column;gap:0">
+              <sc-for list="{{ payDetailRows }}" as="pd" hint-placeholder-count="10">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border-hairline)">
+                  <span style="font-size:13px;color:{{ pd.color }}">{{ pd.label }}</span>
+                  <span style="font-size:13px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:{{ pd.color }}">{{ pd.value }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <a href="給与明細.dc.html" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-size:14px;font-weight:500;text-decoration:none;margin-top:4px">印刷用の明細を開く（PDF保存）</a>
+          </div>
+        </sc-if>
         <sc-for list="{{ payYears }}" as="y" hint-placeholder-count="2">
           <div style="display:flex;flex-direction:column;gap:8px">
             <span style="font-size:13px;color:var(--text-3);padding-left:4px">{{ y.year }}</span>
             <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
               <sc-for list="{{ y.items }}" as="m" hint-placeholder-count="4">
-                <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border-hairline)">
+                <div onClick="{{ m.onClick }}" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border-hairline);cursor:pointer">
                   <span style="width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:14px;font-weight:500;font-family:var(--font-mono);flex:0 0 auto">{{ m.month }}</span>
                   <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:500">{{ m.label }}</span><span style="font-size:13px;color:var(--text-3);font-family:var(--font-mono);font-variant-numeric:tabular-nums">{{ m.amount }}</span></div>
                   <span style="color:var(--text-4);flex:0 0 auto">{{ chevEl }}</span>
@@ -155,8 +188,30 @@
   &quot;$preview&quot;: { &quot;width&quot;: 420, &quot;height&quot;: 880 }
 }">
 class Component extends DCLogic {
-  state = { themeAttr: '', tab: 'other', now: new Date(), status: '勤務外', payTab: '給与' };
+  state = { themeAttr: '', tab: 'home', now: new Date(), status: '勤務外', payTab: '給与', payOpen: null, reqFormOpen: false, reqType: '有給休暇', reqDetail: '', extraReqs: [] };
   dows = ['日', '月', '火', '水', '木', '金', '土'];
+  ME = 'A-001';   // ログイン中の従業員（佐川）
+
+  // 本人（勤怠の確定値があれば反映）と当月の給与計算
+  _me() {
+    const HR = typeof window !== 'undefined' && window.HRData;
+    if (!HR || !HR.employees) return null;
+    const e = HR.employees.find(x => x.code === this.ME);
+    return e ? (HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e) : null;
+  }
+  _myPay() {
+    const C = typeof window !== 'undefined' && window.PayrollCalc;
+    const me = this._me();
+    return (C && me) ? C.calc(me) : null;
+  }
+  // 有給：勤続年数（2022/5/9入社）から法定付与、取得1日
+  _leave() {
+    const years = (new Date(2026, 5, 1) - new Date(2022, 4, 9)) / (365.25 * 24 * 3600 * 1000);
+    const g = years >= 6.5 ? 20 : years >= 5.5 ? 18 : years >= 4.5 ? 16 : years >= 3.5 ? 14 : years >= 2.5 ? 12 : years >= 1.5 ? 11 : years >= 0.5 ? 10 : 0;
+    return { granted: g, used: 1, remain: g - 1 };
+  }
+  fmtYen = (n) => Number(n || 0).toLocaleString('ja-JP') + '円';
+  _hm = (min) => { const h = Math.floor((min || 0) / 60), m = (min || 0) % 60; return h + ':' + (m < 10 ? '0' : '') + m; };
 
   componentDidMount() { this._t = setInterval(() => this.setState({ now: new Date() }), 1000); }
   componentWillUnmount() { clearInterval(this._t); }
@@ -167,8 +222,15 @@ class Component extends DCLogic {
   }
   pad(n) { return String(n).padStart(2, '0'); }
   setTab = (t) => this.setState({ tab: t });
-  setPayTab = (t) => this.setState({ payTab: t });
+  setPayTab = (t) => this.setState({ payTab: t, payOpen: null });
   punch = (type) => this.setState({ status: type === '出勤' ? '勤務中' : '退勤済' });
+  openPay = (key) => this.setState({ payOpen: key });
+  closePay = () => this.setState({ payOpen: null });
+  toggleReqForm = () => this.setState(s => ({ reqFormOpen: !s.reqFormOpen }));
+  onReqSubmit = () => {
+    const detail = (this.state.reqDetail || '').trim() || '日付未定';
+    this.setState(s => ({ extraReqs: [[s.reqType, '承認待ち', detail], ...s.extraReqs], reqFormOpen: false, reqDetail: '' }));
+  };
 
   ICONS = {
     home: [['path', { d: 'M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }], ['path', { d: 'M9 21v-7h6v7' }]],
@@ -211,21 +273,57 @@ class Component extends DCLogic {
     ].map(([date, times, total, color]) => ({ date, times, total, color }));
 
     const reqStyle = (t) => `display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:500;${t === '承認待ち' ? 'background:var(--sev-warn-bg);color:var(--sev-warn-fg)' : t === '承認済' ? 'background:var(--ok-bg);color:var(--ok-fg)' : 'background:var(--surface-sunken);color:var(--text-3)'}`;
-    const requests = [
-      ['有給休暇', '承認待ち', '6/24（火）〜6/25（水） ・ 2.0日'],
-      ['残業申請', '承認済', '6/11（木） ・ 1時間15分'],
-      ['交通費精算', '差し戻し', '6/3（火） ・ ¥1,280'],
-    ].map(([title, status, detail]) => ({ title, status, detail, statusStyle: reqStyle(status) }));
+    const requests = [...this.state.extraReqs, ['有給休暇', '承認済', '6/11（木） ・ 1.0日'], ['残業申請', '承認済', '6/9（火） ・ 1時間15分']]
+      .map(([title, status, detail]) => ({ title, status, detail, statusStyle: reqStyle(status) }));
 
+    // 当月（6月支払分）は共通マスタ＋エンジンの実計算。過去分は履歴デモ。
+    const pay = this._myPay();
+    const bonus = (typeof window !== 'undefined' && window.PayrollCalc && this._me())
+      ? window.PayrollCalc.calcBonus(this._me(), (this._me().bonus || 0)) : null;
     const giveYears = [
-      { year: '2026年', items: [['5', '5月支払分', '338,490円'], ['4', '4月支払分', '426,377円'], ['3', '3月支払分', '371,888円'], ['2', '2月支払分', '370,880円'], ['1', '1月支払分', '297,605円']] },
+      { year: '2026年', items: [['6', '6月支払分', pay ? this.fmtYen(pay.net) : '—', 'now'], ['5', '5月支払分', '338,490円'], ['4', '4月支払分', '426,377円'], ['3', '3月支払分', '371,888円'], ['2', '2月支払分', '370,880円'], ['1', '1月支払分', '297,605円']] },
       { year: '2025年', items: [['12', '12月支払分', '402,902円'], ['11', '11月支払分', '367,656円'], ['10', '10月支払分', '412,692円'], ['9', '9月支払分', '387,744円'], ['8', '8月支払分', '391,778円'], ['7', '7月支払分', '408,162円']] },
     ];
     const bonusYears = [
+      { year: '2026年', items: [['7', '夏季賞与（予定）', bonus ? this.fmtYen(bonus.net) : '—', 'bonus']] },
       { year: '2025年', items: [['12', '冬季賞与', '512,400円'], ['7', '夏季賞与', '498,100円']] },
-      { year: '2024年', items: [['12', '冬季賞与', '486,900円'], ['7', '夏季賞与', '471,300円']] },
     ];
-    const payYears = (this.state.payTab === '給与' ? giveYears : bonusYears).map(y => ({ year: y.year, items: y.items.map(([month, label, amount]) => ({ month, label, amount })) }));
+    const payYears = (this.state.payTab === '給与' ? giveYears : bonusYears).map(y => ({
+      year: y.year,
+      items: y.items.map(([month, label, amount, kind]) => ({
+        month, label, amount,
+        onClick: () => this.openPay(kind || (y.year + '-' + month)),
+      })),
+    }));
+
+    // 明細の内訳（当月＝実計算、過去分＝デモのため内訳省略）
+    const open = this.state.payOpen;
+    let payDetailTitle = '', payDetailNet = '', payDetailRows = [];
+    if (open === 'now' && pay) {
+      payDetailTitle = '2026年6月支払分';
+      payDetailNet = this.fmtYen(pay.net);
+      const f = (n) => Number(n || 0).toLocaleString('ja-JP');
+      payDetailRows = [
+        ['基本給', f(pay.base), 'var(--text-1)'], ['残業手当', f(pay.overtime), 'var(--text-1)'], ['通勤手当', f(pay.commute), 'var(--text-1)'],
+        ['総支給', f(pay.gross), 'var(--text-1)'],
+        ['健康保険料', '−' + f(pay.health), 'var(--text-3)'], ['介護保険料', '−' + f(pay.care), 'var(--text-3)'], ['子ども・子育て', '−' + f(pay.childCare), 'var(--text-3)'],
+        ['厚生年金保険料', '−' + f(pay.pension), 'var(--text-3)'], ['雇用保険料', '−' + f(pay.employment), 'var(--text-3)'],
+        ['所得税', '−' + f(pay.incomeTax), 'var(--text-3)'], ['住民税', '−' + f(pay.residentTax), 'var(--text-3)'],
+      ].map(([label, value, color]) => ({ label, value, color }));
+    } else if (open === 'bonus' && bonus) {
+      payDetailTitle = '2026年 夏季賞与（予定）';
+      payDetailNet = this.fmtYen(bonus.net);
+      const f = (n) => Number(n || 0).toLocaleString('ja-JP');
+      payDetailRows = [
+        ['賞与額', f(this._me().bonus), 'var(--text-1)'],
+        ['社会保険料', '−' + f(bonus.social), 'var(--text-3)'],
+        ['源泉所得税', '−' + f(bonus.incomeTax), 'var(--text-3)'],
+      ].map(([label, value, color]) => ({ label, value, color }));
+    } else if (open) {
+      payDetailTitle = '過去分の明細';
+      payDetailNet = '';
+      payDetailRows = [{ label: '過去分の内訳はデモでは省略しています', value: '', color: 'var(--text-3)' }];
+    }
 
     const payTabs = ['給与', '賞与'].map(label => {
       const active = this.state.payTab === label;
@@ -252,10 +350,27 @@ class Component extends DCLogic {
       statusStyle: `display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;font-size:14px;font-weight:500;background:${sm[1]};color:${sm[2]};border:1px solid ${sm[3]}`,
       statusDotStyle: `width:9px;height:9px;border-radius:50%;background:${sm[0]}`,
       homeButtons,
-      attStats: [{ label: '出勤日数', value: '14日' }, { label: '総労働時間', value: '112:00' }, { label: '残業時間', value: '6:30' }, { label: '有休残', value: '12日' }],
+      attStats: (() => {
+        const me = this._me(); const lv = this._leave();
+        const ot = me ? (me.overtimeMin || 0) : 0;
+        return [
+          { label: '出勤日数', value: '21日' },
+          { label: '総労働時間', value: this._hm(147 * 60 + ot) },
+          { label: '残業時間', value: this._hm(ot) },
+          { label: '有休残', value: lv.remain + '日' },
+        ];
+      })(),
       attDays,
       requests,
       payTabs, payYears,
+      myName: (this._me() || {}).name || '佐川 智史',
+      payDetailOpen: !!this.state.payOpen, payDetailTitle, payDetailNet, payDetailRows,
+      onCloseDetail: this.closePay,
+      reqFormOpen: this.state.reqFormOpen, toggleReqForm: this.toggleReqForm,
+      reqType: this.state.reqType, onReqType: (e) => this.setState({ reqType: e.target.value }),
+      reqTypeOptions: ['有給休暇', '半休', '残業申請'],
+      reqDetail: this.state.reqDetail, onReqDetail: (e) => this.setState({ reqDetail: e.target.value }),
+      onReqSubmit: this.onReqSubmit,
       menuGroups,
       chevEl: this._icon(this.ICONS.chev, 18, 2),
       compassEl: this._icon(this.ICONS.compass, 18, 2),
