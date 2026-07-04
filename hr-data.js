@@ -26,6 +26,8 @@
       holidayMult: 1.35,   // 法定休日労働の割増
       over60Mult: 1.50,    // 月60時間超の時間外の割増
     },
+    // 通知設定（勤怠異常のリマインド先。設定画面で変更可）
+    notify: { email: 'mirumiru.ip@gmail.com' },
     // 従業員マスタ（単一の真実）。各画面はこれを参照する。
     // 明細チェック用：base/hourly/workedHours/standardMonthly/care/socialApplicable/taxColumn/
     //   dependents/residentTax/prevResidentTax/commute/overtimeMin/incomeTax(乙)/actualDelta
@@ -118,6 +120,7 @@
       if (saved) {
         if (saved.rates) for (var k in saved.rates) { if (saved.rates[k] != null) global.HRData.rates[k] = saved.rates[k]; }
         if (saved.office) for (var k2 in saved.office) { if (saved.office[k2] != null) global.HRData.office[k2] = saved.office[k2]; }
+        if (saved.notify) global.HRData.notify = Object.assign(global.HRData.notify || {}, saved.notify);
       }
     }
   } catch (e) {}
