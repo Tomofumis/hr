@@ -185,17 +185,15 @@ class Component extends DCLogic {
     { id: 'r3', name: '中村翔', type: '特別', period: '6/30（月）', days: '1.0日', reason: '慶弔（結婚）' },
   ];
 
-  // [name, years(勤続年数), used(取得済), next(次回付与日)]。付与日数は法定表から自動算出。
-  bal = [
-    ['山田太郎', 7.0, 8.0, '2026/04/01'],
-    ['佐藤花子', 7.0, 12.0, '2026/07/16'],
-    ['鈴木一郎', 7.0, 5.0, '2026/04/01'],
-    ['田中美咲', 3.5, 6.0, '2026/10/01'],
-    ['高橋健太', 4.5, 9.5, '2026/04/01'],
-    ['伊藤大輔', 7.0, 3.0, '2026/09/01'],
-    ['加藤遼', 5.5, 11.0, '2026/11/01'],
-    ['吉田直樹', 7.0, 14.0, '2026/04/01'],
-  ];
+  // 残日数は共通マスタ（入社日→法定付与）＋承認済の有給申請を自動控除して算出。
+  get bal() {
+    const HR = typeof window !== 'undefined' && window.HRData;
+    if (!HR || !HR.employees) return [];
+    return HR.employees.map(e => {
+      const lv = HR.leaveOf(e);
+      return [e.name, lv, e.joined || '—'];
+    });
+  }
 
   // 法定の年次有給付与日数（通常の労働者・継続勤務年数別）
   _grantDays(years) {
@@ -258,9 +256,8 @@ class Component extends DCLogic {
     const pendingCount = requests.filter(r => r.pending).length;
 
     let obligeCount = 0, remainSum = 0;
-    const balances = this.bal.map(([name, years, used, next]) => {
-      const granted = this._grantDays(years);
-      const remain = granted - used;
+    const balances = this.bal.map(([name, lv, next]) => {
+      const granted = lv.granted, used = lv.used, remain = lv.remain;
       const pct = granted ? Math.round((used / granted) * 100) : 0;
       // 年5日の取得義務：付与10日以上の者で取得が5日未満ならアラート
       const alert = granted >= 10 && used < 5;
@@ -273,7 +270,7 @@ class Component extends DCLogic {
         barStyle: `height:100%;width:${pct}%;background:${alert ? 'var(--sev-warn-fg)' : 'var(--accent)'};border-radius:999px`,
       };
     });
-    const avg = (remainSum / this.bal.length).toFixed(1);
+    const avg = this.bal.length ? (remainSum / this.bal.length).toFixed(1) : '0.0';
 
     return {
       themeAttr: this.state.themeAttr,

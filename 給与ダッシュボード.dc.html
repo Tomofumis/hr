@@ -110,6 +110,7 @@
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;min-height:96px;display:flex;flex-direction:column;justify-content:center">
           <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Skeleton" width="120px" height="30px" hint-size="120px,30px"></x-import></sc-if>
           <sc-if value="{{ notLoading }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="ToriokiDesignSystem_4ced92.SummaryStat" value="{{ grossEstimate }}" label="総支給概算（見込）" hint-size="auto,auto"></x-import></sc-if>
+          <sc-if value="{{ notLoading }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="ToriokiDesignSystem_4ced92.SummaryStat" value="{{ totalCostEstimate }}" label="会社負担込み人件費（概算）" hint-size="auto,auto"></x-import></sc-if>
         </div>
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;min-height:96px;display:flex;flex-direction:column;justify-content:center">
           <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Skeleton" width="80px" height="30px" hint-size="80px,30px"></x-import></sc-if>
@@ -311,7 +312,7 @@ class Component extends DCLogic {
     return HR.employees.map(e => {
       const x = C.calc(HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e);
       return {
-        name: e.name, gross: x.gross, ins: x.social + x.employment, tax: x.incomeTax, resident: x.residentTax, net: x.net,
+        name: e.name, gross: x.gross, ins: x.social + x.employment, tax: x.incomeTax, resident: x.residentTax, net: x.net, totalCost: x.totalCost || x.gross,
         supply: [['基本給', x.base], ['残業手当', x.overtime], ['通勤手当', x.commute]],
         deduct: [['健康保険', x.health + x.care + x.childCare], ['厚生年金', x.pension], ['雇用保険', x.employment], ['源泉所得税', x.incomeTax], ['住民税', x.residentTax]],
       };
@@ -437,6 +438,7 @@ class Component extends DCLogic {
       loading, notLoading: !loading,
       peopleCount: this.payroll.length,
       grossEstimate: '¥' + this.payroll.reduce((a, r) => a + (r.gross || 0), 0).toLocaleString('ja-JP'),
+      totalCostEstimate: '¥' + this.payroll.reduce((a, r) => a + (r.totalCost || 0), 0).toLocaleString('ja-JP'),
       unresolvedCount,
       hasUnresolved: unresolvedCount > 0, onRemind: this.onRemind, onChatNotify: this.onChatNotify,
       hasChatResult: !!this.state.chatResult, chatResult: this.state.chatResult,

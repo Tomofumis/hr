@@ -28,19 +28,21 @@
     },
     // 通知設定（勤怠異常のリマインド先。設定画面で変更可）
     notify: { email: 'mirumiru.ip@gmail.com', slackWebhook: '', discordWebhook: '' },
+    // 支払期間（住民税の6月特殊月判定などに使用）
+    period: { year: 2026, payMonth: 6 },
     // 従業員マスタ（単一の真実）。各画面はこれを参照する。
     // 明細チェック用：base/hourly/workedHours/standardMonthly/care/socialApplicable/taxColumn/
     //   dependents/residentTax/prevResidentTax/commute/overtimeMin/incomeTax(乙)/actualDelta
     // 賞与用：prevPay(前月社保後給与)/grade/bonus
     employees: [
-      { code: 'A-001', name: '佐川 智史', type: '月給', base: 360000, standardMonthly: 530000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 2, residentTax: 46700, prevResidentTax: 46700, commute: 12000, overtimeMin: 1295, prevPay: 332000, grade: 'A', bonus: 580000, dept: '管理部', joined: '2022/05/09', kubun: '正社員', status: '在籍' },
-      { code: 'A-002', name: '瀬川', type: '月給', base: 255000, standardMonthly: 380000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 20000, prevResidentTax: 20000, commute: 9800, overtimeMin: 2870, prevPay: 237000, grade: 'B', bonus: 420000, dept: '特許部', joined: '2019/07/16', kubun: '正社員', status: '在籍' },
-      { code: 'A-003', name: '中原', type: '月給', base: 250000, standardMonthly: 360000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 14000, overtimeMin: 920, prevPay: 228000, grade: 'B', bonus: 400000, actualDelta: { '社保': 2400 }, dept: '特許部', joined: '2019/04/01', kubun: '正社員', status: '在籍' },
-      { code: 'A-004', name: '鷲尾', type: '月給', base: 230000, standardMonthly: 340000, care: false, socialApplicable: true, taxColumn: '乙', dependents: 0, residentTax: 15400, prevResidentTax: 0, commute: 8400, overtimeMin: 640, incomeTax: 11800, prevPay: 203000, grade: 'B', bonus: 360000, dept: '特許部', joined: '2023/04/01', kubun: '正社員', status: '在籍' },
-      { code: 'A-005', name: '張', type: '月給', base: 240000, standardMonthly: 340000, care: false, socialApplicable: true, taxColumn: '乙', dependents: 0, residentTax: 13200, prevResidentTax: 13200, commute: 12000, overtimeMin: 645, incomeTax: 12500, prevPay: 210000, grade: 'B', bonus: 380000, actualDelta: { '通勤': 3000 }, dept: '特許部', joined: '2021/10/01', kubun: '正社員', status: '在籍' },
-      { code: 'A-006', name: '栂', type: '時給', hourly: 2000, workedHours: 82.45, standardMonthly: 0, care: false, socialApplicable: false, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 6200, overtimeMin: 0, prevPay: 164900, grade: 'C', bonus: 250000, dept: '事務', joined: '2024/06/01', kubun: 'パート', status: '在籍' },
+      { code: 'A-001', name: '佐川 智史', type: '月給', base: 360000, standardMonthly: 530000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 2, residentTax: 46700, prevResidentTax: 46700, commute: 12000, overtimeMin: 1295, prevPay: 332000, grade: 'A', bonus: 580000, dept: '管理部', joined: '2022/05/09', kubun: '正社員', status: '在籍', residentTaxJune: 46900, usedLeave: 1 },
+      { code: 'A-002', name: '瀬川', type: '月給', base: 255000, standardMonthly: 380000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 20000, prevResidentTax: 20000, commute: 9800, overtimeMin: 2870, prevPay: 237000, grade: 'B', bonus: 420000, dept: '特許部', joined: '2019/07/16', kubun: '正社員', status: '在籍', residentTaxJune: 20300, usedLeave: 12 },
+      { code: 'A-003', name: '中原', type: '月給', base: 250000, standardMonthly: 360000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 14000, overtimeMin: 920, prevPay: 228000, grade: 'B', bonus: 400000, actualDelta: { '社保': 2400, usedLeave: 6 }, dept: '特許部', joined: '2019/04/01', kubun: '正社員', status: '在籍' },
+      { code: 'A-004', name: '鷲尾', type: '月給', base: 230000, standardMonthly: 340000, care: false, socialApplicable: true, taxColumn: '乙', dependents: 0, residentTax: 15400, prevResidentTax: 0, commute: 8400, overtimeMin: 640, incomeTax: 11800, prevPay: 203000, grade: 'B', bonus: 360000, dept: '特許部', joined: '2023/04/01', kubun: '正社員', status: '在籍', residentTaxJune: 15400, usedLeave: 3 },
+      { code: 'A-005', name: '張', type: '月給', base: 240000, standardMonthly: 340000, care: false, socialApplicable: true, taxColumn: '乙', dependents: 0, residentTax: 13200, prevResidentTax: 13200, commute: 12000, overtimeMin: 645, incomeTax: 12500, prevPay: 210000, grade: 'B', bonus: 380000, actualDelta: { '通勤': 3000, residentTaxJune: 13400, usedLeave: 9.5 }, dept: '特許部', joined: '2021/10/01', kubun: '正社員', status: '在籍' },
+      { code: 'A-006', name: '栂', type: '時給', hourly: 2000, workedHours: 82.45, standardMonthly: 0, care: false, socialApplicable: false, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 6200, overtimeMin: 0, prevPay: 164900, grade: 'C', bonus: 250000, dept: '事務', joined: '2024/06/01', kubun: 'パート', status: '在籍', usedLeave: 2 },
       // 入社途中（2026/6/16入社）。当月は日割り（出勤10日／所定21日）。
-      { code: 'A-007', name: '新村', type: '月給', base: 240000, standardMonthly: 240000, care: false, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 8000, overtimeMin: 0, prorate: { worked: 10, scheduled: 21, dept: '事務', joined: '2026/06/16', kubun: '正社員', status: '在籍' }, prevPay: 0, grade: 'B', bonus: 0 },
+      { code: 'A-007', name: '新村', type: '月給', base: 240000, standardMonthly: 240000, care: false, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 8000, overtimeMin: 0, prorate: { worked: 10, scheduled: 21, dept: '事務', joined: '2026/06/16', kubun: '正社員', status: '在籍', usedLeave: 0 }, prevPay: 0, grade: 'B', bonus: 0 },
     ],
   };
 
@@ -92,6 +94,30 @@
       var r = all.find(function (x) { return x.id === id; });
       if (r) { r.status = status; global.localStorage.setItem('hr_requests', JSON.stringify(all)); }
     } catch (e) {}
+  };
+
+  // 承認済の有給申請（共有ストア）から取得日数を集計（有給=記載の日数、半休=0.5既定）
+  global.HRData.approvedLeaveDays = function (code) {
+    try {
+      var all = global.HRData.requests();
+      return all.filter(function (r) { return r.code === code && r.status === '承認済' && (r.type.indexOf('有給') >= 0 || r.type.indexOf('半休') >= 0); })
+        .reduce(function (a, r) {
+          var m = String(r.detail || '').match(/([0-9.]+)\s*日/);
+          var d = m ? parseFloat(m[1]) : (r.type.indexOf('半休') >= 0 ? 0.5 : 1);
+          return a + (isNaN(d) ? 0 : d);
+        }, 0);
+    } catch (e) { return 0; }
+  };
+  // 有給の法定付与日数（勤続年数・通常の労働者）と残日数
+  global.HRData.leaveOf = function (emp) {
+    var y = 0;
+    try {
+      var m = String(emp.joined || '').match(/(\d+)\/(\d+)\/(\d+)/);
+      if (m) y = (new Date(2026, 5, 1) - new Date(+m[1], +m[2] - 1, +m[3])) / (365.25 * 864e5);
+    } catch (e) {}
+    var g = y >= 6.5 ? 20 : y >= 5.5 ? 18 : y >= 4.5 ? 16 : y >= 3.5 ? 14 : y >= 2.5 ? 12 : y >= 1.5 ? 11 : y >= 0.5 ? 10 : 0;
+    var used = (emp.usedLeave || 0) + global.HRData.approvedLeaveDays(emp.code);
+    return { granted: g, used: used, remain: Math.max(0, g - used) };
   };
 
   // 従業員マスタの編集値ストア（localStorage）。従業員詳細の編集を全画面に反映する。

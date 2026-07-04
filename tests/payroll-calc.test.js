@@ -102,6 +102,32 @@ t('勤怠の確定値が残業に反映される（employeeWithAttendance）', (
   global.localStorage = { getItem: () => null, setItem: () => {} };
 });
 
+console.log('■ 実務強化（6月住民税・会社負担・有給控除）');
+t('6月支払は residentTaxJune を使用（佐川 46,900）／7月は通常額（46,700）', () => {
+  const sagawa = HR.employees.find(e => e.code === 'A-001');
+  HR.period.payMonth = 6;
+  assert.strictEqual(C.calc(sagawa).residentTax, 46900);
+  HR.period.payMonth = 7;
+  assert.strictEqual(C.calc(sagawa).residentTax, 46700);
+  HR.period.payMonth = 6;
+});
+t('会社負担（佐川）86,540・人件費計 524,611', () => {
+  const x = C.calc(HR.employees.find(e => e.code === 'A-001'));
+  assert.strictEqual(x.employer.total, 86540);
+  assert.strictEqual(x.totalCost, 524611);
+});
+t('有給：付与14・取得1・残13（佐川）／承認済2.0日で残11', () => {
+  const sagawa = HR.employees.find(e => e.code === 'A-001');
+  assert.deepStrictEqual(HR.leaveOf(sagawa), { granted: 14, used: 1, remain: 13 });
+  const store = {};
+  global.localStorage = { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } };
+  HR.submitRequest({ code: 'A-001', name: '佐川 智史', type: '有給休暇', detail: '2.0日' });
+  const id = HR.requests()[0].id;
+  HR.setRequestStatus(id, '承認済');
+  assert.strictEqual(HR.leaveOf(sagawa).remain, 11);
+  global.localStorage = { getItem: () => null, setItem: () => {} };
+});
+
 console.log('');
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

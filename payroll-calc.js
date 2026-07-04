@@ -196,9 +196,25 @@
     var incomeTax = emp.taxColumn === '乙'
       ? (taxableAfterSI < 88000 ? Math.floor(taxableAfterSI * 0.03063) : (emp.incomeTax || 0))
       : incomeTaxKou(taxableAfterSI, emp.dependents || 0);
-    // 住民税は市区町村の通知額をマスタ登録して参照
-    var residentTax = emp.residentTax || 0;
+    // 住民税は市区町村の通知額をマスタ登録して参照。
+    // 6月支払は年税額の端数を寄せた別額（residentTaxJune）を使用（特別徴収の6月特殊月）。
+    var payMonth = (global.HRData && global.HRData.period && global.HRData.period.payMonth) || 0;
+    var isJune = payMonth === 6 && emp.residentTaxJune != null;
+    var residentTax = isJune ? emp.residentTaxJune : (emp.residentTax || 0);
     var commute = emp.commute || 0;
+
+    // 会社負担（事業主負担・概算）：健保/介護/厚年の折半相手方＋子ども・子育て拠出金
+    //（標準報酬×0.36%）＋労災（賃金×0.3%・その他事業）＋雇用の事業主分（賃金×0.95%）
+    var grossForEmployer = base + overtime + (emp.commute || 0);
+    var employer = {
+      health: applicable ? R(sm * r.health / 2) : 0,
+      care: (applicable && emp.care) ? R(sm * r.care / 2) : 0,
+      pension: applicable ? R(smPension * r.pension / 2) : 0,
+      kodomo: applicable ? R(sm * 0.0036) : 0,
+      rosai: R(grossForEmployer * 0.003),
+      koyou: R(grossForEmployer * 0.0095),
+    };
+    employer.total = employer.health + employer.care + employer.pension + employer.kodomo + employer.rosai + employer.koyou;
 
     var gross = base + overtime + commute;
     var deduction = social + employment + incomeTax + residentTax;
@@ -209,6 +225,7 @@
       health: health, care: care, childCare: childCare, pension: pension, social: social,
       employment: employment, incomeTax: incomeTax, residentTax: residentTax,
       commute: commute, gross: gross, deduction: deduction, net: net,
+      employer: employer, totalCost: gross + employer.total,
       overtimeMin: emp.overtimeMin || 0,
       // 検算の根拠文（画面表示用）
       basis: {
@@ -224,7 +241,7 @@
         incomeTax: emp.taxColumn === '乙'
           ? (taxableAfterSI < 88000 ? '乙欄・税額表 3.063%（88,000円未満）' : '乙欄・税額表（88,000円以上は登録値を参照）')
           : '甲欄・電算特例 ' + TAX_TABLES[taxYear()].label + '（給与所得控除→基礎→扶養' + (emp.dependents ? '×' + emp.dependents + '人' : '') + '→税率）',
-        residentTax: '通知額をマスタ登録（特別徴収）',
+        residentTax: isJune ? '通知額をマスタ登録（特別徴収・6月分の特殊月額）' : '通知額をマスタ登録（特別徴収）',
         commute: 'マスタ区間額',
         net: '総支給 − 控除計',
       },
