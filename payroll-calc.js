@@ -7,16 +7,24 @@
 (function (global) {
   // 料率は共通マスタ hr-data.js（window.HRData.rates）を単一の真実として参照する。
   // hr-data.js が未読込の場合に備えて既定値も持つ（二重管理を避けるため値は同一）。
-  var DEFAULT_RATES = { health: 0.0998, care: 0.0159, childCare: 0.00115, pension: 0.183, employment: 0.006 };
+  /* 法定テーブルの年度管理：社保料率・標準報酬等級表・賞与算出率表を年度キーで一元管理。
+     適用年度は HRData.rates.lawYear（未指定は R6＝令和6年度の値）。年度改定時は
+     LAW_TABLES に新年度を追加して lawYear を切り替えるだけでよい。 */
+  var LAW_TABLES = { R6: {} };
+  function lawYear() { return (global.HRData && global.HRData.rates && global.HRData.rates.lawYear) || 'R6'; }
+  function law() { return LAW_TABLES[lawYear()] || LAW_TABLES.R6; }
+
+  LAW_TABLES.R6.DEFAULT_RATES = { health: 0.0998, care: 0.0159, childCare: 0.00115, pension: 0.183, employment: 0.006 };
+  var DEFAULT_RATES = LAW_TABLES.R6.DEFAULT_RATES;
   function rates() {
     var hr = (global.HRData && global.HRData.rates) || {};
     var wh = (global.HRData && global.HRData.office && global.HRData.office.workHoursMonth) || 147;
     return {
-      health: hr.health != null ? hr.health : DEFAULT_RATES.health,
-      care: hr.care != null ? hr.care : DEFAULT_RATES.care,
-      childCare: hr.childCare != null ? hr.childCare : DEFAULT_RATES.childCare,
-      pension: hr.pension != null ? hr.pension : DEFAULT_RATES.pension,
-      employment: hr.employment != null ? hr.employment : DEFAULT_RATES.employment,
+      health: hr.health != null ? hr.health : law().DEFAULT_RATES.health,
+      care: hr.care != null ? hr.care : law().DEFAULT_RATES.care,
+      childCare: hr.childCare != null ? hr.childCare : law().DEFAULT_RATES.childCare,
+      pension: hr.pension != null ? hr.pension : law().DEFAULT_RATES.pension,
+      employment: hr.employment != null ? hr.employment : law().DEFAULT_RATES.employment,
       workHours: wh,        // 月所定労働時間（hr-data の workHoursMonth）
       overtimeMult: hr.overtimeMult != null ? hr.overtimeMult : 1.25,   // 時間外（法定外）
       nightAdd: hr.nightAdd != null ? hr.nightAdd : 0.25,               // 深夜加算
@@ -108,7 +116,7 @@
   /* 標準報酬月額の等級表（健康保険・全国健康保険協会）。報酬月額から標準報酬月額を判定。
      [等級, 標準報酬月額, 報酬月額の下限（この額以上）]。上限等級は下限のみで判定。
      厚生年金は標準報酬を 88,000〜650,000 にクランプ（第1等級88,000・上限第32等級650,000）。 */
-  var SM_TABLE = [
+  LAW_TABLES.R6.SM_TABLE = [
     [1, 58000, 0], [2, 68000, 63000], [3, 78000, 73000], [4, 88000, 83000], [5, 98000, 93000],
     [6, 104000, 101000], [7, 110000, 107000], [8, 118000, 114000], [9, 126000, 122000], [10, 134000, 130000],
     [11, 142000, 138000], [12, 150000, 146000], [13, 160000, 155000], [14, 170000, 165000], [15, 180000, 175000],
@@ -122,6 +130,7 @@
   ];
   function standardMonthly(pay) {
     pay = pay || 0;
+    var SM_TABLE = law().SM_TABLE;
     var row = SM_TABLE[0];
     for (var i = 0; i < SM_TABLE.length; i++) { if (pay >= SM_TABLE[i][2]) row = SM_TABLE[i]; else break; }
     var health = row[1], healthGrade = row[0];
@@ -225,7 +234,7 @@
   /* 賞与の源泉所得税：「賞与に対する源泉徴収税額の算出率の表」（令和6年分・甲）。
      前月の社会保険料控除後の給与と扶養親族等の数から賞与率を引く。
      扶養>0は前月給与を扶養×31,667で調整して近似（要・公式表確認）。 */
-  var BONUS_RATES = [
+  LAW_TABLES.R6.BONUS_RATES = [
     [68000, 0], [79000, 0.02042], [252000, 0.04084], [300000, 0.06126], [334000, 0.08168],
     [363000, 0.10210], [395000, 0.12252], [426000, 0.14294], [520000, 0.16336], [601000, 0.18378],
     [678000, 0.20420], [708000, 0.22462], [745000, 0.24504], [788000, 0.26546], [846000, 0.28588],
@@ -234,6 +243,7 @@
   ];
   function bonusTaxRate(prevPay, deps) {
     var a = Math.max(0, (prevPay || 0) - 31667 * (deps || 0));
+    var BONUS_RATES = law().BONUS_RATES;
     for (var i = 0; i < BONUS_RATES.length; i++) { if (a < BONUS_RATES[i][0]) return BONUS_RATES[i][1]; }
     return 0.45945;
   }
