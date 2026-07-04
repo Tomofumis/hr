@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/tokens/fonts.css">
+<link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/tokens/colors.css">
+<link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/tokens/typography.css">
+<link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/tokens/spacing.css">
+<link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/base.css">
+<link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/components.css">
+<link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/styles.css">
+<script src="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/_ds_bundle.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="./hr-data.js"></script>
+<script src="./payroll-calc.js"></script>
+<link rel="stylesheet" href="app-theme.css">
+<style>
+@media print { .nop { display: none !important; } @page { size: A4 landscape; margin: 10mm; } body { background: #fff; } }
+.st { border-collapse: collapse; width: 100%; }
+.st th, .st td { border: 1px solid var(--border-strong); padding: 6px 9px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.st th { background: var(--surface-sunken); color: var(--text-3); font-weight: 500; text-align: right; white-space: nowrap; }
+.st td { text-align: right; font-family: var(--font-mono); color: var(--text-2); }
+.st td.nm { text-align: left; font-family: var(--font-sans); color: var(--text-1); font-weight: 500; }
+</style>
+</helmet>
+
+<div data-theme="{{ themeAttr }}" style="min-height:100vh;background:var(--bg-page);color:var(--text-1);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.5">
+<div style="display:flex;min-height:100vh;background:var(--bg-page)">
+
+  <aside class="app-side nop" style="width:236px;flex:0 0 236px;border-right:1px solid var(--border-hairline);background:var(--surface);display:flex;flex-direction:column;position:sticky;top:0;height:100vh">
+    <div style="display:flex;align-items:center;gap:10px;padding:20px 20px 18px">
+      <span style="width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center"><i data-lucide="square-stack" width="17" height="17" style="color:var(--accent-on)"></i></span>
+      <span style="font-size:17px;font-weight:500;letter-spacing:-0.01em">給与デスク</span>
+    </div>
+    <nav style="display:flex;flex-direction:column;gap:2px;padding:6px 12px;flex:1;overflow:auto">
+      <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="10">
+        <a href="{{ item.href }}" class="nav-link" style="{{ item.style }}"><i data-lucide="{{ item.icon }}" width="18" height="18" style="flex:0 0 auto"></i><span>{{ item.label }}</span></a>
+      </sc-for>
+    </nav>
+    <div style="padding:14px 16px;border-top:1px solid var(--border-hairline);display:flex;align-items:center;gap:10px">
+      <span style="width:30px;height:30px;border-radius:50%;background:var(--surface-sunken);border:1px solid var(--border);display:grid;place-items:center;font-size:12px;color:var(--text-2)">経</span>
+      <div style="display:flex;flex-direction:column;line-height:1.3"><span style="font-size:13px">経理 担当</span><span style="font-size:11px;color:var(--text-3)">管理者</span></div>
+    </div>
+  </aside>
+
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header class="nop" style="position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 28px;border-bottom:1px solid var(--border-hairline);background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(8px)">
+      <div style="display:flex;align-items:center;gap:14px;min-width:0">
+        <a href="書類.dc.html" class="ghost-link" style="display:inline-flex;align-items:center;gap:6px;color:var(--text-3);font-size:13px;text-decoration:none"><i data-lucide="arrow-left" width="15" height="15"></i>書類へ戻る</a>
+        <span style="font-size:15px;font-weight:500">算定基礎届・月額変更届</span>
+      </div>
+      <button onClick="{{ onDownload }}" style="display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-on);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer"><i data-lucide="download" width="15" height="15"></i>PDFダウンロード</button>
+    </header>
+
+    <main style="flex:1;padding:24px 28px 56px;max-width:1280px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px">
+      <div class="nop" style="display:flex;flex-direction:column;gap:3px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">算定基礎届（定時決定）・随時改定の検知</h1>
+        <p style="margin:0;font-size:14px;color:var(--text-3)">4〜6月の報酬月額の平均から標準報酬月額を判定します。現在の等級と2等級以上差がある場合は月額変更届（随時改定）の対象として表示します。</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px" class="nop">
+        <div style="background:var(--surface-sunken);border-radius:12px;padding:14px 16px"><div style="font-size:12px;color:var(--text-3)">対象者</div><div style="font-size:24px;font-weight:500;font-variant-numeric:tabular-nums">{{ s_total }}<span style="font-size:13px;color:var(--text-3);margin-left:3px">名</span></div></div>
+        <div style="background:var(--surface-sunken);border-radius:12px;padding:14px 16px"><div style="font-size:12px;color:var(--text-3)">等級変更あり（定時決定）</div><div style="font-size:24px;font-weight:500;font-variant-numeric:tabular-nums">{{ s_changed }}<span style="font-size:13px;color:var(--text-3);margin-left:3px">名</span></div></div>
+        <div style="background:var(--surface-sunken);border-radius:12px;padding:14px 16px"><div style="font-size:12px;color:var(--text-3)">随時改定（月変）対象</div><div style="font-size:24px;font-weight:500;color:var(--sev-warn-fg);font-variant-numeric:tabular-nums">{{ s_geppen }}<span style="font-size:13px;margin-left:3px">名</span></div></div>
+      </div>
+
+      <div style="font-size:14px;font-weight:500">{{ company }} ・ 2026年 算定基礎届（4〜6月）</div>
+
+      <div style="overflow-x:auto">
+        <table class="st" style="min-width:980px">
+          <thead>
+            <tr>
+              <th style="text-align:left">氏名</th>
+              <th>4月 報酬月額</th><th>5月 報酬月額</th><th>6月 報酬月額</th><th>3ヶ月平均</th>
+              <th>判定 標準報酬（等級）</th><th>現在 標準報酬（等級）</th><th>等級差</th>
+              <th style="text-align:center">判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="7">
+              <tr style="{{ r.trStyle }}">
+                <td class="nm">{{ r.name }}</td>
+                <td>{{ r.apr }}</td><td>{{ r.may }}</td><td>{{ r.jun }}</td><td style="font-weight:500">{{ r.avg }}</td>
+                <td>{{ r.newSm }}</td><td>{{ r.curSm }}</td><td>{{ r.diff }}</td>
+                <td style="text-align:center;font-family:var(--font-sans);font-weight:500;color:{{ r.judgeColor }}">{{ r.judge }}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <div style="font-size:12px;color:var(--text-3)">※ 報酬月額は各月の総支給（デモのため当月計算値に変動を加えた概算）。社会保険の対象外の従業員は算定対象外です。実運用では各月の確定支給額を使用します。</div>
+    </main>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{
+  &quot;$preview&quot;: { &quot;width&quot;: 1280, &quot;height&quot;: 820 }
+}">
+class Component extends DCLogic {
+  state = { themeAttr: '' };
+  nav = [
+    ['ダッシュボード', 'layout-dashboard', '給与ダッシュボード.dc.html', false],
+    ['従業員', 'users', '従業員.dc.html', false],
+    ['勤怠', 'clock', '勤怠.dc.html', false],
+    ['休暇・有給', 'palmtree', '休暇・有給.dc.html', false],
+    ['給与計算', 'calculator', '給与計算.dc.html', false],
+    ['明細チェック', 'clipboard-check', '明細チェック.dc.html', false],
+    ['賞与', 'gift', '賞与.dc.html', false],
+    ['年末調整', 'file-text', '年末調整.dc.html', false],
+    ['書類', 'folder', '書類.dc.html', true],
+    ['設定', 'settings', '設定.dc.html', false],
+  ];
+
+  componentDidMount() { this._icons(); }
+  componentDidUpdate() { this._icons(); }
+  _icons() { if (!window.lucide || !window.lucide.createIcons) { setTimeout(() => this._icons(), 140); return; } try { window.lucide.createIcons(); } catch (e) {} }
+  toggleTheme = () => this.setState(s => ({ themeAttr: s.themeAttr === 'dark' ? 'light' : 'dark' }));
+  onDownload = () => { if (typeof window !== 'undefined' && window.print) window.print(); };
+  fmt = (n) => Number(n).toLocaleString('ja-JP');
+
+  renderVals() {
+    const navItems = this.nav.map(([label, icon, href, active]) => ({
+      label, icon, href,
+      style: `display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;text-decoration:none;font-size:14px;cursor:pointer;${active ? 'background:var(--accent-soft);color:var(--accent);font-weight:500' : 'color:var(--text-2);font-weight:400'}`,
+    }));
+    const HR = (typeof window !== 'undefined' && window.HRData) || { office: {}, employees: [] };
+    const C = typeof window !== 'undefined' && window.PayrollCalc;
+    let changed = 0, geppen = 0;
+    const targets = (HR.employees || []).filter(e => e.socialApplicable !== false);
+    const rows = targets.map(e => {
+      const x = C ? C.calc(HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e) : { gross: 0 };
+      // デモ：4月=当月-3%、5月=当月+2%、6月=当月（実運用は各月の確定支給額）
+      const jun = x.gross, apr = Math.round(jun * 0.97), may = Math.round(jun * 1.02);
+      const avg = Math.round((apr + may + jun) / 3);
+      const nw = C.standardMonthly(avg);
+      const cur = C.standardMonthly(e.standardMonthly || 0);
+      const diff = nw.healthGrade - cur.healthGrade;
+      const isGeppen = Math.abs(diff) >= 2;
+      if (diff !== 0) changed++;
+      if (isGeppen) geppen++;
+      return {
+        name: e.name,
+        apr: this.fmt(apr), may: this.fmt(may), jun: this.fmt(jun), avg: this.fmt(avg),
+        newSm: this.fmt(nw.health) + '（' + nw.healthGrade + '）',
+        curSm: this.fmt(e.standardMonthly || 0) + '（' + cur.healthGrade + '）',
+        diff: (diff > 0 ? '+' : '') + diff,
+        judge: isGeppen ? '月変対象' : (diff !== 0 ? '定時決定で変更' : '変更なし'),
+        judgeColor: isGeppen ? 'var(--sev-warn-fg)' : (diff !== 0 ? 'var(--accent)' : 'var(--text-3)'),
+        trStyle: isGeppen ? 'background:var(--sev-warn-bg)' : '',
+      };
+    });
+
+    return {
+      themeAttr: this.state.themeAttr,
+      navItems, rows,
+      company: HR.office.name || '吉田国際特許事務所',
+      s_total: targets.length, s_changed: changed, s_geppen: geppen,
+      onDownload: this.onDownload,
+    };
+  }
+}
+</script>
+</body>
+</html>
