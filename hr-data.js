@@ -31,14 +31,14 @@
     //   dependents/residentTax/prevResidentTax/commute/overtimeMin/incomeTax(乙)/actualDelta
     // 賞与用：prevPay(前月社保後給与)/grade/bonus
     employees: [
-      { code: 'A-001', name: '佐川 智史', type: '月給', base: 360000, standardMonthly: 530000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 2, residentTax: 46700, prevResidentTax: 46700, commute: 12000, overtimeMin: 1295, prevPay: 332000, grade: 'A', bonus: 580000 },
-      { code: 'A-002', name: '瀬川', type: '月給', base: 255000, standardMonthly: 380000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 20000, prevResidentTax: 20000, commute: 9800, overtimeMin: 2870, prevPay: 237000, grade: 'B', bonus: 420000 },
-      { code: 'A-003', name: '中原', type: '月給', base: 250000, standardMonthly: 360000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 14000, overtimeMin: 920, prevPay: 228000, grade: 'B', bonus: 400000, actualDelta: { '社保': 2400 } },
-      { code: 'A-004', name: '鷲尾', type: '月給', base: 230000, standardMonthly: 340000, care: false, socialApplicable: true, taxColumn: '乙', dependents: 0, residentTax: 15400, prevResidentTax: 0, commute: 8400, overtimeMin: 640, incomeTax: 11800, prevPay: 203000, grade: 'B', bonus: 360000 },
-      { code: 'A-005', name: '張', type: '月給', base: 240000, standardMonthly: 340000, care: false, socialApplicable: true, taxColumn: '乙', dependents: 0, residentTax: 13200, prevResidentTax: 13200, commute: 12000, overtimeMin: 645, incomeTax: 12500, prevPay: 210000, grade: 'B', bonus: 380000, actualDelta: { '通勤': 3000 } },
-      { code: 'A-006', name: '栂', type: '時給', hourly: 2000, workedHours: 82.45, standardMonthly: 0, care: false, socialApplicable: false, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 6200, overtimeMin: 0, prevPay: 164900, grade: 'C', bonus: 250000 },
+      { code: 'A-001', name: '佐川 智史', type: '月給', base: 360000, standardMonthly: 530000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 2, residentTax: 46700, prevResidentTax: 46700, commute: 12000, overtimeMin: 1295, prevPay: 332000, grade: 'A', bonus: 580000, dept: '管理部', joined: '2022/05/09', kubun: '正社員', status: '在籍' },
+      { code: 'A-002', name: '瀬川', type: '月給', base: 255000, standardMonthly: 380000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 20000, prevResidentTax: 20000, commute: 9800, overtimeMin: 2870, prevPay: 237000, grade: 'B', bonus: 420000, dept: '特許部', joined: '2019/07/16', kubun: '正社員', status: '在籍' },
+      { code: 'A-003', name: '中原', type: '月給', base: 250000, standardMonthly: 360000, care: true, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 14000, overtimeMin: 920, prevPay: 228000, grade: 'B', bonus: 400000, actualDelta: { '社保': 2400 }, dept: '特許部', joined: '2019/04/01', kubun: '正社員', status: '在籍' },
+      { code: 'A-004', name: '鷲尾', type: '月給', base: 230000, standardMonthly: 340000, care: false, socialApplicable: true, taxColumn: '乙', dependents: 0, residentTax: 15400, prevResidentTax: 0, commute: 8400, overtimeMin: 640, incomeTax: 11800, prevPay: 203000, grade: 'B', bonus: 360000, dept: '特許部', joined: '2023/04/01', kubun: '正社員', status: '在籍' },
+      { code: 'A-005', name: '張', type: '月給', base: 240000, standardMonthly: 340000, care: false, socialApplicable: true, taxColumn: '乙', dependents: 0, residentTax: 13200, prevResidentTax: 13200, commute: 12000, overtimeMin: 645, incomeTax: 12500, prevPay: 210000, grade: 'B', bonus: 380000, actualDelta: { '通勤': 3000 }, dept: '特許部', joined: '2021/10/01', kubun: '正社員', status: '在籍' },
+      { code: 'A-006', name: '栂', type: '時給', hourly: 2000, workedHours: 82.45, standardMonthly: 0, care: false, socialApplicable: false, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 6200, overtimeMin: 0, prevPay: 164900, grade: 'C', bonus: 250000, dept: '事務', joined: '2024/06/01', kubun: 'パート', status: '在籍' },
       // 入社途中（2026/6/16入社）。当月は日割り（出勤10日／所定21日）。
-      { code: 'A-007', name: '新村', type: '月給', base: 240000, standardMonthly: 240000, care: false, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 8000, overtimeMin: 0, prorate: { worked: 10, scheduled: 21 }, prevPay: 0, grade: 'B', bonus: 0 },
+      { code: 'A-007', name: '新村', type: '月給', base: 240000, standardMonthly: 240000, care: false, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 8000, overtimeMin: 0, prorate: { worked: 10, scheduled: 21, dept: '事務', joined: '2026/06/16', kubun: '正社員', status: '在籍' }, prevPay: 0, grade: 'B', bonus: 0 },
     ],
   };
 
@@ -69,6 +69,25 @@
     if (a.holidayMin != null) m.holidayMin = a.holidayMin;
     return m;
   };
+
+  // 従業員マスタの編集値ストア（localStorage）。従業員詳細の編集を全画面に反映する。
+  global.HRData.saveEmployeeOverride = function (code, patch) {
+    try {
+      if (!global.localStorage) return;
+      var all = JSON.parse(global.localStorage.getItem('hr_emp_overrides') || '{}');
+      all[code] = Object.assign(all[code] || {}, patch);
+      global.localStorage.setItem('hr_emp_overrides', JSON.stringify(all));
+      // 実行中の HRData にも即時反映
+      var e = global.HRData.employees.find(function (x) { return x.code === code; });
+      if (e) Object.assign(e, patch);
+    } catch (e2) {}
+  };
+  try {
+    if (global.localStorage) {
+      var ov = JSON.parse(global.localStorage.getItem('hr_emp_overrides') || 'null');
+      if (ov) global.HRData.employees.forEach(function (e) { if (ov[e.code]) Object.assign(e, ov[e.code]); });
+    }
+  } catch (e3) {}
 
   // 設定画面の保存値（localStorage）があれば上書き → 全画面の計算に反映
   try {
