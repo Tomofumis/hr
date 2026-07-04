@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/styles.css">
 <script src="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/_ds_bundle.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<script src="./hr-data.js"></script>
+<script src="./payroll-calc.js"></script>
 <link rel="stylesheet" href="app-theme.css">
 </helmet>
 
@@ -272,18 +274,18 @@ class Component extends DCLogic {
     ['従業員', 'users', '従業員.dc.html', false],
     ['勤怠', 'clock', '勤怠.dc.html', false],
     ['休暇・有給', 'palmtree', '休暇・有給.dc.html', false],
-    ['給与計算', 'calculator', '#', false],
+    ['給与計算', 'calculator', '給与計算.dc.html', false],
     ['明細チェック', 'clipboard-check', '明細チェック.dc.html', false],
-    ['賞与', 'gift', '#', false],
+    ['賞与', 'gift', '賞与.dc.html', false],
     ['年末調整', 'file-text', '年末調整.dc.html', false],
-    ['書類', 'folder', '#', false],
-    ['設定', 'settings', '#', false],
+    ['書類', 'folder', '書類.dc.html', false],
+    ['設定', 'settings', '設定.dc.html', false],
   ];
 
   baseAnomalies = [
-    { id: 'a1', name: '山田太郎', date: '6/3', sev: 'violation', title: '休憩不足', desc: '8時間超の勤務だが休憩が60分未満です。' },
-    { id: 'a2', name: '山田太郎', date: '6/2', sev: 'check', title: '打刻欠け', desc: '退勤打刻がありません。実働時間を確認してください。' },
-    { id: 'a3', name: '佐藤花子', date: '月次', sev: 'warning', title: '時間外 52時間', desc: '上限45時間を超過するおそれがあります。' },
+    { id: 'a1', name: '佐川智史', date: '6/3', sev: 'violation', title: '休憩不足', desc: '8時間超の勤務だが休憩が60分未満です。' },
+    { id: 'a2', name: '佐川智史', date: '6/2', sev: 'check', title: '打刻欠け', desc: '退勤打刻がありません。実働時間を確認してください。' },
+    { id: 'a3', name: '瀬川', date: '月次', sev: 'warning', title: '時間外 47時間50分', desc: '36協定の上限45時間を超過しています。' },
   ];
 
   sevMeta = {
@@ -292,20 +294,20 @@ class Component extends DCLogic {
     check:     { label: '要確認', icon: 'circle-help', bg: 'var(--sev-chk-bg)', fg: 'var(--sev-chk-fg)', bd: 'var(--sev-chk-border)' },
   };
 
-  payroll = [
-    { name: '山田太郎', gross: 331388, ins: 49780, tax: 6830, resident: 13000, net: 261778,
-      supply: [['基本給', 280000], ['残業手当', 38388], ['通勤手当', 13000]],
-      deduct: [['健康保険', 16490], ['厚生年金', 31300], ['雇用保険', 1990], ['源泉所得税', 6830], ['住民税', 13000]] },
-    { name: '佐藤花子', gross: 298500, ins: 44120, tax: 5210, resident: 11500, net: 237670,
-      supply: [['基本給', 255000], ['残業手当', 32000], ['通勤手当', 11500]],
-      deduct: [['健康保険', 14700], ['厚生年金', 27430], ['雇用保険', 1990], ['源泉所得税', 5210], ['住民税', 11500]] },
-    { name: '鈴木一郎', gross: 412000, ins: 60300, tax: 11480, resident: 18200, net: 322020,
-      supply: [['基本給', 360000], ['残業手当', 33800], ['通勤手当', 18200]],
-      deduct: [['健康保険', 20090], ['厚生年金', 38000], ['雇用保険', 2210], ['源泉所得税', 11480], ['住民税', 18200]] },
-    { name: '田中美咲', gross: 256000, ins: 38600, tax: 3940, resident: 9800, net: 203660,
-      supply: [['基本給', 220000], ['残業手当', 26200], ['通勤手当', 9800]],
-      deduct: [['健康保険', 12900], ['厚生年金', 23710], ['雇用保険', 1990], ['源泉所得税', 3940], ['住民税', 9800]] },
-  ];
+  // 従業員は共通マスタを参照し、payroll-calc.js で支給・控除の内訳まで計算する（勤怠の確定残業も反映）。
+  get payroll() {
+    const C = typeof window !== 'undefined' && window.PayrollCalc;
+    const HR = typeof window !== 'undefined' && window.HRData;
+    if (!C || !HR || !HR.employees) return [];
+    return HR.employees.map(e => {
+      const x = C.calc(HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e);
+      return {
+        name: e.name, gross: x.gross, ins: x.social + x.employment, tax: x.incomeTax, resident: x.residentTax, net: x.net,
+        supply: [['基本給', x.base], ['残業手当', x.overtime], ['通勤手当', x.commute]],
+        deduct: [['健康保険', x.health + x.care + x.childCare], ['厚生年金', x.pension], ['雇用保険', x.employment], ['源泉所得税', x.incomeTax], ['住民税', x.residentTax]],
+      };
+    });
+  }
 
   componentDidMount() { this._icons(); }
   componentDidUpdate() { this._icons(); }
@@ -386,8 +388,8 @@ class Component extends DCLogic {
       ],
 
       loading, notLoading: !loading,
-      peopleCount: 12,
-      grossEstimate: '¥3,948,200',
+      peopleCount: this.payroll.length,
+      grossEstimate: '¥' + this.payroll.reduce((a, r) => a + (r.gross || 0), 0).toLocaleString('ja-JP'),
       unresolvedCount,
       anomalyTone: hasAnomalies ? 'alert' : 'accent',
       confirmStatus: confirmed ? '確定' : '未確定',
