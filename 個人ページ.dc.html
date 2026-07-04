@@ -229,7 +229,11 @@ class Component extends DCLogic {
   toggleReqForm = () => this.setState(s => ({ reqFormOpen: !s.reqFormOpen }));
   onReqSubmit = () => {
     const detail = (this.state.reqDetail || '').trim() || '日付未定';
-    this.setState(s => ({ extraReqs: [[s.reqType, '承認待ち', detail], ...s.extraReqs], reqFormOpen: false, reqDetail: '' }));
+    const me = this._me() || { code: this.ME, name: '' };
+    if (window.HRData && window.HRData.submitRequest) {
+      window.HRData.submitRequest({ code: me.code, name: me.name, type: this.state.reqType, detail });
+    }
+    this.setState({ reqFormOpen: false, reqDetail: '' });
   };
 
   ICONS = {
@@ -273,7 +277,8 @@ class Component extends DCLogic {
     ].map(([date, times, total, color]) => ({ date, times, total, color }));
 
     const reqStyle = (t) => `display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:500;${t === '承認待ち' ? 'background:var(--sev-warn-bg);color:var(--sev-warn-fg)' : t === '承認済' ? 'background:var(--ok-bg);color:var(--ok-fg)' : 'background:var(--surface-sunken);color:var(--text-3)'}`;
-    const requests = [...this.state.extraReqs, ['有給休暇', '承認済', '6/11（木） ・ 1.0日'], ['残業申請', '承認済', '6/9（火） ・ 1時間15分']]
+    const mine = (window.HRData && window.HRData.requests ? window.HRData.requests() : []).filter(r => r.code === this.ME).map(r => [r.type, r.status, r.detail]);
+    const requests = [...mine, ['有給休暇', '承認済', '6/11（木） ・ 1.0日'], ['残業申請', '承認済', '6/9（火） ・ 1時間15分']]
       .map(([title, status, detail]) => ({ title, status, detail, statusStyle: reqStyle(status) }));
 
     // 当月（6月支払分）は共通マスタ＋エンジンの実計算。過去分は履歴デモ。
