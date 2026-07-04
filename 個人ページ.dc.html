@@ -204,11 +204,11 @@ class Component extends DCLogic {
     const me = this._me();
     return (C && me) ? C.calc(me) : null;
   }
-  // 有給：勤続年数（2022/5/9入社）から法定付与、取得1日
+  // 有給：共通ヘルパー（入社日→法定付与、承認済申請を自動控除）
   _leave() {
-    const years = (new Date(2026, 5, 1) - new Date(2022, 4, 9)) / (365.25 * 24 * 3600 * 1000);
-    const g = years >= 6.5 ? 20 : years >= 5.5 ? 18 : years >= 4.5 ? 16 : years >= 3.5 ? 14 : years >= 2.5 ? 12 : years >= 1.5 ? 11 : years >= 0.5 ? 10 : 0;
-    return { granted: g, used: 1, remain: g - 1 };
+    const HR = typeof window !== 'undefined' && window.HRData;
+    const me = this._me();
+    return (HR && HR.leaveOf && me) ? HR.leaveOf(me) : { granted: 0, used: 0, remain: 0 };
   }
   fmtYen = (n) => Number(n || 0).toLocaleString('ja-JP') + '円';
   _hm = (min) => { const h = Math.floor((min || 0) / 60), m = (min || 0) % 60; return h + ':' + (m < 10 ? '0' : '') + m; };

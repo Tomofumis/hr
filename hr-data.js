@@ -96,6 +96,30 @@
     } catch (e) {}
   };
 
+  // 承認済の有給申請（共有ストア）から取得日数を集計（有給=記載の日数、半休=0.5既定）
+  global.HRData.approvedLeaveDays = function (code) {
+    try {
+      var all = global.HRData.requests();
+      return all.filter(function (r) { return r.code === code && r.status === '承認済' && (r.type.indexOf('有給') >= 0 || r.type.indexOf('半休') >= 0); })
+        .reduce(function (a, r) {
+          var m = String(r.detail || '').match(/([0-9.]+)\s*日/);
+          var d = m ? parseFloat(m[1]) : (r.type.indexOf('半休') >= 0 ? 0.5 : 1);
+          return a + (isNaN(d) ? 0 : d);
+        }, 0);
+    } catch (e) { return 0; }
+  };
+  // 有給の法定付与日数（勤続年数・通常の労働者）と残日数
+  global.HRData.leaveOf = function (emp) {
+    var y = 0;
+    try {
+      var m = String(emp.joined || '').match(/(\d+)\/(\d+)\/(\d+)/);
+      if (m) y = (new Date(2026, 5, 1) - new Date(+m[1], +m[2] - 1, +m[3])) / (365.25 * 864e5);
+    } catch (e) {}
+    var g = y >= 6.5 ? 20 : y >= 5.5 ? 18 : y >= 4.5 ? 16 : y >= 3.5 ? 14 : y >= 2.5 ? 12 : y >= 1.5 ? 11 : y >= 0.5 ? 10 : 0;
+    var used = (emp.usedLeave || 0) + global.HRData.approvedLeaveDays(emp.code);
+    return { granted: g, used: used, remain: Math.max(0, g - used) };
+  };
+
   // 従業員マスタの編集値ストア（localStorage）。従業員詳細の編集を全画面に反映する。
   global.HRData.saveEmployeeOverride = function (code, patch) {
     try {
