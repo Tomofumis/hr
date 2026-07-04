@@ -66,18 +66,18 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <a href="勤怠.dc.html" class="ghost-link" style="display:inline-flex;align-items:center;gap:6px;color:var(--text-3);font-size:13px;text-decoration:none"><i data-lucide="arrow-left" width="15" height="15"></i>勤怠一覧へ戻る</a>
         <div style="display:flex;align-items:center;gap:8px">
-          <span style="font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums">1 / 12 人</span>
-          <button aria-label="前の従業員" style="width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);display:grid;place-items:center;cursor:pointer"><i data-lucide="chevron-left" width="16" height="16"></i></button>
-          <button aria-label="次の従業員" style="width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);display:grid;place-items:center;cursor:pointer"><i data-lucide="chevron-right" width="16" height="16"></i></button>
+          <span style="font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums">{{ empPos }}</span>
+          <button onClick="{{ onPrevEmp }}" aria-label="前の従業員" style="width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);display:grid;place-items:center;cursor:pointer"><i data-lucide="chevron-left" width="16" height="16"></i></button>
+          <button onClick="{{ onNextEmp }}" aria-label="次の従業員" style="width:32px;height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);display:grid;place-items:center;cursor:pointer"><i data-lucide="chevron-right" width="16" height="16"></i></button>
         </div>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:16px;min-width:0">
-          <span style="width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:21px;font-weight:500;flex:0 0 auto">佐</span>
+          <span style="width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:21px;font-weight:500;flex:0 0 auto">{{ empInitial }}</span>
           <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
-            <span style="font-size:12px;color:var(--text-3);font-family:var(--font-mono)">A-001</span>
-            <h1 style="margin:0;font-size:22px;font-weight:500;letter-spacing:-0.01em;white-space:nowrap">佐川 智史</h1>
+            <span style="font-size:12px;color:var(--text-3);font-family:var(--font-mono)">{{ empCode }}</span>
+            <h1 style="margin:0;font-size:22px;font-weight:500;letter-spacing:-0.01em;white-space:nowrap">{{ empName }}</h1>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -265,7 +265,18 @@
   &quot;companyName&quot;: { &quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;吉田国際特許事務所&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;事業所&quot; }
 }">
 class Component extends DCLogic {
-  state = { themeAttr: '', monthIndex: 1, days: null, submitted: false, locked: false, editing: null, modal: null, clampEarly: false };
+  state = { themeAttr: '', monthIndex: 1, days: null, submitted: false, locked: false, editing: null, modal: null, clampEarly: false, empIndex: 0 };
+
+  // 従業員は共通マスタを参照。前/次で切替（勤怠データは従業員ごとに決定的に生成）。
+  _emps() {
+    const HR = typeof window !== 'undefined' && window.HRData;
+    return (HR && HR.employees) || [{ code: 'A-001', name: '佐川 智史' }];
+  }
+  _emp() { return this._emps()[this.state.empIndex] || this._emps()[0]; }
+  stepEmp = (dir) => {
+    const n = this._emps().length;
+    this.setState(s => ({ empIndex: (s.empIndex + dir + n) % n, days: null, submitted: false, editing: null, modal: null }));
+  };
   months = ['2026年5月度', '2026年6月度', '2026年7月度'];
 
   S_IN = 540; S_OUT = 1020; S_WORK = 420; LEGAL = 480; NIGHT0 = 1320; NIGHT1 = 1740; OT_LIMIT = 45 * 60;
@@ -338,11 +349,23 @@ class Component extends DCLogic {
 
   _days() {
     if (this.state.days) return this.state.days;
-    return this.dayDefs.map(([date, dow, kind, rawIn, rawOut, effIn, effOut, brk, type]) => ({
-      date, dow, kind, scheduled: kind === '所定労働日', holiday: kind.indexOf('休日') >= 0,
-      plan: kind === '所定労働日' ? '09:00-17:00' : '', rawIn, rawOut,
-      effIn: this._parse(effIn), effOut: this._parse(effOut), breakMin: brk, type, memo: '',
-    }));
+    // 従業員ごとに決定的なバリエーション（退勤を数分前後）を加えて日次データを生成。
+    // index 0（佐川）はベースどおり。時給の栂・入社途中の新村は打刻欠け・有休を通常勤務側に倒す。
+    const i = this.state.empIndex;
+    const shift = i === 0 ? 0 : ((i * 17) % 45) - 22;
+    return this.dayDefs.map(([date, dow, kind, rawIn, rawOut, effIn, effOut, brk, type], di) => {
+      let eIn = this._parse(effIn), eOut = this._parse(effOut), t = type, rIn = rawIn, rOut = rawOut;
+      if (i !== 0 && kind === '所定労働日') {
+        if (t === '打刻欠け') { t = '通常勤務'; eOut = this._parse('17:3' + (i % 10)); rOut = this._clock(eOut); }
+        if (t === '有休' && (i % 2) === 0) { t = '通常勤務'; eIn = 540; eOut = 1020 + shift; rIn = '09:00'; rOut = this._clock(eOut); }
+        if (eOut != null && t === '通常勤務') { eOut = Math.max(eIn + 60, eOut + shift + ((di * 7) % 11) - 5); rOut = rOut.match(/^[修自]/) ? rOut : this._clock(eOut); }
+      }
+      return {
+        date, dow, kind, scheduled: kind === '所定労働日', holiday: kind.indexOf('休日') >= 0,
+        plan: kind === '所定労働日' ? '09:00-17:00' : '', rawIn: rIn, rawOut: rOut,
+        effIn: eIn, effOut: eOut, breakMin: brk, type: t, memo: '',
+      };
+    });
   }
 
   _calcDay(d) {
@@ -423,7 +446,7 @@ class Component extends DCLogic {
     const ok = !(t.alerts > 0 || t.over36);
     // 締め確定できたら、当月の残業（時間外）・深夜・法定休日を共通ストアへ保存し給与へ連携
     if (ok && typeof window !== 'undefined' && window.HRData && window.HRData.saveAttendance) {
-      window.HRData.saveAttendance('A-001', { overtimeMin: t.ot, nightMin: t.night, holidayMin: t.holi });
+      window.HRData.saveAttendance(this._emp().code, { overtimeMin: t.ot, nightMin: t.night, holidayMin: t.holi });
     }
     this.setState({ submitted: ok });
   };
@@ -536,6 +559,9 @@ class Component extends DCLogic {
       locked, toggleLock: this.toggleLock,
       lockIcon: locked ? 'lock-open' : 'lock', lockToggleLabel: locked ? '確定を解除（デモ）' : '給与を確定（デモ）',
       toggleClamp: this.toggleClamp,
+      empName: this._emp().name, empCode: this._emp().code, empInitial: (this._emp().name || '?').charAt(0),
+      empPos: (this.state.empIndex + 1) + ' / ' + this._emps().length + ' 人',
+      onPrevEmp: () => this.stepEmp(-1), onNextEmp: () => this.stepEmp(1),
       clampLabel: this.state.clampEarly ? '早出を所定始業に丸める：ON' : '早出を所定始業に丸める：OFF',
       clampStyle: `display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;font-family:inherit;font-size:12px;cursor:pointer;border:1px solid ${this.state.clampEarly ? 'var(--accent-soft-border)' : 'var(--border)'};${this.state.clampEarly ? 'background:var(--accent-soft);color:var(--accent)' : 'background:var(--surface);color:var(--text-2)'}`,
       onSubmit: this.onSubmit,
