@@ -227,11 +227,11 @@ class Component extends DCLogic {
   onJournal = () => {
     const C = window.PayrollCalc, HR = window.HRData;
     if (!C || !HR) return;
-    let gross = 0, commute = 0, social = 0, employment = 0, incomeTax = 0, resident = 0, net = 0;
+    let gross = 0, commute = 0, social = 0, employment = 0, incomeTax = 0, resident = 0, net = 0, employer = 0;
     (HR.employees || []).forEach(e => {
       const x = C.calc(HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e);
       gross += x.gross; commute += x.commute; social += x.social; employment += x.employment;
-      incomeTax += x.incomeTax; resident += x.residentTax; net += x.net;
+      incomeTax += x.incomeTax; resident += x.residentTax; net += x.net; employer += (x.employer ? x.employer.total : 0);
     });
     const date = '2026/06/25';
     const memo = '2026年6月分給与（' + (HR.office && HR.office.name || '') + '）';
@@ -244,6 +244,8 @@ class Component extends DCLogic {
       [date, '', '', '預り金', incomeTax, memo + '（源泉所得税）'],
       [date, '', '', '預り金', resident, memo + '（住民税）'],
       [date, '', '', '普通預金', net, memo + '（差引支給）'],
+      [date, '法定福利費', employer, '', '', memo + '（社会保険料・労働保険の会社負担）'],
+      [date, '', '', '未払金', employer, memo + '（会社負担分の未払計上）'],
     ];
     const header = ['日付', '借方勘定科目', '借方金額', '貸方勘定科目', '貸方金額', '摘要'];
     const csv = '﻿' + [header.join(','), ...rows.map(r => r.join(','))].join('\r\n') + '\r\n';
