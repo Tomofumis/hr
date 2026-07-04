@@ -74,6 +74,7 @@
           <p style="margin:0;font-size:14px;color:var(--text-3)">勤怠をもとに当月の給与を計算します。<span style="font-variant-numeric:tabular-nums">{{ periodLabel }}</span> 勤務分</p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button onClick="{{ onJournal }}" style="display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-1);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer"><i data-lucide="book-open" width="15" height="15" style="color:var(--text-3)"></i>仕訳CSV（freee）</button>
           <button onClick="{{ onTransfer }}" style="display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-1);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer"><i data-lucide="download" width="15" height="15" style="color:var(--text-3)"></i>振込データ（CSV）</button>
           <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="secondary" size="md" onClick="{{ onPreview }}" hint-size="auto,40px">明細プレビュー</x-import>
           <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="primary" size="md" onClick="{{ onRun }}" hint-size="auto,40px">給与計算を実行</x-import>
@@ -222,6 +223,33 @@ class Component extends DCLogic {
     this._download(csv, '給与振込データ_' + this.months[this.state.monthIndex].replace(/[^0-9]/g, '') + '.csv');
   };
 
+  // freee会計 取込用の仕訳CSV（振替伝票形式：日付・借方/貸方の勘定科目と金額・摘要）
+  onJournal = () => {
+    const C = window.PayrollCalc, HR = window.HRData;
+    if (!C || !HR) return;
+    let gross = 0, commute = 0, social = 0, employment = 0, incomeTax = 0, resident = 0, net = 0;
+    (HR.employees || []).forEach(e => {
+      const x = C.calc(HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e);
+      gross += x.gross; commute += x.commute; social += x.social; employment += x.employment;
+      incomeTax += x.incomeTax; resident += x.residentTax; net += x.net;
+    });
+    const date = '2026/06/25';
+    const memo = '2026年6月分給与（' + (HR.office && HR.office.name || '') + '）';
+    // 借方：給料手当（通勤除く）・旅費交通費（通勤）／貸方：預り金（社保・雇保・源泉・住民税）・普通預金（差引）
+    const rows = [
+      [date, '給料手当', gross - commute, '', '', memo],
+      [date, '旅費交通費', commute, '', '', memo + '（通勤手当）'],
+      [date, '', '', '預り金', social, memo + '（社会保険料）'],
+      [date, '', '', '預り金', employment, memo + '（雇用保険料）'],
+      [date, '', '', '預り金', incomeTax, memo + '（源泉所得税）'],
+      [date, '', '', '預り金', resident, memo + '（住民税）'],
+      [date, '', '', '普通預金', net, memo + '（差引支給）'],
+    ];
+    const header = ['日付', '借方勘定科目', '借方金額', '貸方勘定科目', '貸方金額', '摘要'];
+    const csv = '﻿' + [header.join(','), ...rows.map(r => r.join(','))].join('\r\n') + '\r\n';
+    this._download(csv, '給与仕訳_freee_' + this.months[this.state.monthIndex].replace(/[^0-9]/g, '') + '.csv');
+  };
+
   renderVals() {
     const p = this.props || {};
     const navItems = this.nav.map(([label, icon, href, active]) => ({
@@ -245,7 +273,7 @@ class Component extends DCLogic {
       periodLabel: this.periods[this.state.monthIndex],
       cycleMonth: this.cycleMonth,
       navItems,
-      onRun: () => {}, onPreview: () => { if (typeof window !== 'undefined') window.location.href = '給与明細.dc.html'; }, onTransfer: this.onTransfer,
+      onRun: () => {}, onPreview: () => { if (typeof window !== 'undefined') window.location.href = '給与明細.dc.html'; }, onTransfer: this.onTransfer, onJournal: this.onJournal,
       s_people: this.pay.length,
       s_gross: this.yen(tg), s_deduct: this.yen(ti + tt + tr), s_net: this.yen(tn),
       t_ins: this.fmt(ti), t_tax: this.fmt(tt), t_resident: this.fmt(tr),
