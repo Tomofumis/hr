@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/styles.css">
 <script src="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/_ds_bundle.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<script src="./hr-data.js"></script>
 <link rel="stylesheet" href="app-theme.css">
 </helmet>
 
@@ -102,7 +103,7 @@
             <sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}">
               <div>
                 <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
-                  <a href="従業員詳細.dc.html" class="row-hover" style="display:grid;grid-template-columns:1.8fr 1fr 1fr 1.1fr 1fr 0.9fr;gap:10px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--border-hairline);cursor:pointer;text-decoration:none;color:inherit">
+                  <a href="従業員詳細.dc.html" onClick="{{ r.onPick }}" class="row-hover" style="display:grid;grid-template-columns:1.8fr 1fr 1fr 1.1fr 1fr 0.9fr;gap:10px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--border-hairline);cursor:pointer;text-decoration:none;color:inherit">
                     <div style="display:flex;align-items:center;gap:11px;min-width:0">
                       <span style="width:32px;height:32px;border-radius:50%;background:var(--surface-sunken);border:1px solid var(--border);display:grid;place-items:center;font-size:13px;color:var(--text-2);flex:0 0 auto">{{ r.initial }}</span>
                       <div style="display:flex;flex-direction:column;min-width:0">
@@ -148,24 +149,18 @@ class Component extends DCLogic {
     ['明細チェック', 'clipboard-check', '明細チェック.dc.html', false],
     ['賞与', 'gift', '#', false],
     ['年末調整', 'file-text', '年末調整.dc.html', false],
-    ['書類', 'folder', '#', false],
-    ['設定', 'settings', '#', false],
+    ['書類', 'folder', '書類.dc.html', false],
+    ['設定', 'settings', '設定.dc.html', false],
   ];
 
-  employees = [
-    { name: '山田太郎', code: 'A-001', dept: '営業部', kubun: '正社員', joined: '2018/04/01', salary: 280000, status: '在籍' },
-    { name: '佐藤花子', code: 'A-002', dept: '製造部', kubun: '正社員', joined: '2019/07/16', salary: 255000, status: '在籍' },
-    { name: '鈴木一郎', code: 'A-003', dept: '開発部', kubun: '正社員', joined: '2016/04/01', salary: 360000, status: '在籍' },
-    { name: '田中美咲', code: 'A-004', dept: '管理部', kubun: '契約', joined: '2021/10/01', salary: 220000, status: '在籍' },
-    { name: '高橋健太', code: 'A-005', dept: '営業部', kubun: '正社員', joined: '2020/04/01', salary: 262000, status: '在籍' },
-    { name: '渡辺さくら', code: 'A-006', dept: '製造部', kubun: 'パート', joined: '2022/06/01', salary: 168000, status: '在籍' },
-    { name: '伊藤大輔', code: 'A-007', dept: '開発部', kubun: '正社員', joined: '2017/09/01', salary: 345000, status: '在籍' },
-    { name: '山本由美', code: 'A-008', dept: '管理部', kubun: '正社員', joined: '2015/04/01', salary: 298000, status: '休職' },
-    { name: '中村翔', code: 'A-009', dept: '営業部', kubun: '契約', joined: '2023/01/16', salary: 240000, status: '在籍' },
-    { name: '小林麻衣', code: 'A-010', dept: '製造部', kubun: 'パート', joined: '2021/03/01', salary: 152000, status: '在籍' },
-    { name: '加藤遼', code: 'A-011', dept: '開発部', kubun: '正社員', joined: '2019/11/01', salary: 312000, status: '在籍' },
-    { name: '吉田直樹', code: 'A-012', dept: '営業部', kubun: '正社員', joined: '2014/04/01', salary: 330000, status: '在籍' },
-  ];
+  // 従業員は共通マスタ hr-data.js（HRData.employees）を参照（単一の真実）。
+  get employees() {
+    const HR = typeof window !== 'undefined' && window.HRData;
+    return ((HR && HR.employees) || []).map(e => ({
+      name: e.name, code: e.code, dept: e.dept || '—', kubun: e.kubun || (e.type === '時給' ? 'パート' : '正社員'),
+      joined: e.joined || '—', salary: e.type === '時給' ? (e.hourly || 0) : (e.base || 0), status: e.status || '在籍',
+    }));
+  }
 
   componentDidMount() { this._icons(); }
   componentDidUpdate() { this._icons(); }
@@ -228,6 +223,7 @@ class Component extends DCLogic {
       initial: e.name.charAt(0),
       salary: '¥' + e.salary.toLocaleString('ja-JP'),
       kubunStyle: this._kubunStyle(e.kubun),
+      onPick: () => { try { window.localStorage.setItem('hr_selected_emp', e.code); } catch (er) {} },
       status: e.status,
       statusStyle: this._statusStyle(e.status),
     }));

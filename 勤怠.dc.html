@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/styles.css">
 <script src="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/_ds_bundle.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<script src="./hr-data.js"></script>
 <link rel="stylesheet" href="app-theme.css">
 </helmet>
 
@@ -148,27 +149,26 @@ class Component extends DCLogic {
     ['休暇・有給', 'palmtree', '休暇・有給.dc.html', false],
     ['給与計算', 'calculator', '#', false],
     ['明細チェック', 'clipboard-check', '明細チェック.dc.html', false],
-    ['賞与', 'gift', '#', false],
+    ['賞与', 'gift', '賞与.dc.html', false],
     ['年末調整', 'file-text', '年末調整.dc.html', false],
-    ['書類', 'folder', '#', false],
-    ['設定', 'settings', '#', false],
+    ['書類', 'folder', '書類.dc.html', false],
+    ['設定', 'settings', '設定.dc.html', false],
   ];
 
-  // [name, days, regular, overtime, night, late, state]  state: ok|違反|警告|休職
-  att = [
-    ['山田太郎', '22日', '168:00', '38:23', '4:00', '1回', '違反'],
-    ['佐藤花子', '22日', '176:00', '52:00', '0:00', '0回', '警告'],
-    ['鈴木一郎', '21日', '168:00', '12:30', '0:00', '0回', 'ok'],
-    ['田中美咲', '20日', '152:00', '4:00', '0:00', '1回', 'ok'],
-    ['高橋健太', '22日', '176:00', '18:15', '2:00', '0回', 'ok'],
-    ['渡辺さくら', '18日', '108:00', '0:00', '0:00', '0回', 'ok'],
-    ['伊藤大輔', '21日', '168:00', '24:00', '1:30', '0回', 'ok'],
-    ['山本由美', '—', '—', '—', '—', '—', '休職'],
-    ['中村翔', '21日', '168:00', '9:45', '0:00', '2回', 'ok'],
-    ['小林麻衣', '16日', '96:00', '0:00', '0:00', '0回', 'ok'],
-    ['加藤遼', '22日', '176:00', '31:00', '3:00', '0回', 'ok'],
-    ['吉田直樹', '21日', '168:00', '14:20', '0:00', '0回', 'ok'],
-  ];
+  // 従業員は共通マスタを参照。時間外は勤怠確定値（あれば）→マスタの残業分。
+  get att() {
+    const HR = typeof window !== 'undefined' && window.HRData;
+    if (!HR || !HR.employees) return [];
+    const hm = (min) => { const h = Math.floor((min || 0) / 60), m = (min || 0) % 60; return h + ':' + (m < 10 ? '0' : '') + m; };
+    return HR.employees.map(e => {
+      const m = HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e;
+      const ot = m.overtimeMin || 0;
+      const st = ot > 45 * 60 ? '警告' : 'ok';
+      const days = e.prorate ? (e.prorate.worked + '日') : (e.type === '時給' ? '18日' : '21日');
+      const reg = e.type === '時給' ? hm(Math.round((e.workedHours || 0) * 60)) : '147:00';
+      return [e.name, days, reg, hm(ot), hm(m.nightMin || 0), '0回', st];
+    });
+  }
 
   componentDidMount() { this._icons(); }
   componentDidUpdate() { this._icons(); }
