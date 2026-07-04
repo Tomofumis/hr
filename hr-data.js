@@ -27,7 +27,7 @@
       over60Mult: 1.50,    // 月60時間超の時間外の割増
     },
     // 通知設定（勤怠異常のリマインド先。設定画面で変更可）
-    notify: { email: 'mirumiru.ip@gmail.com' },
+    notify: { email: 'mirumiru.ip@gmail.com', slackWebhook: '', discordWebhook: '' },
     // 従業員マスタ（単一の真実）。各画面はこれを参照する。
     // 明細チェック用：base/hourly/workedHours/standardMonthly/care/socialApplicable/taxColumn/
     //   dependents/residentTax/prevResidentTax/commute/overtimeMin/incomeTax(乙)/actualDelta

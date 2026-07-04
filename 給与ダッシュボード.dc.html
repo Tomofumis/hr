@@ -126,7 +126,11 @@
           </div>
           <div style="display:flex;align-items:center;gap:12px">
             <sc-if value="{{ hasUnresolved }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ onChatNotify }}" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9px;border:1px solid var(--sev-warn-border);background:var(--sev-warn-bg);color:var(--sev-warn-fg);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer"><i data-lucide="message-circle" width="14" height="14"></i>チャットに通知</button>
               <button onClick="{{ onRemind }}" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9px;border:1px solid var(--sev-warn-border);background:var(--sev-warn-bg);color:var(--sev-warn-fg);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer"><i data-lucide="mail" width="14" height="14"></i>メールでリマインド</button>
+            </sc-if>
+            <sc-if value="{{ hasChatResult }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:12px;color:{{ chatResultColor }}">{{ chatResult }}</span>
             </sc-if>
             <span style="font-size:12px;color:var(--text-3)">勤怠の異常は給与に反映されます</span>
           </div>
@@ -269,7 +273,7 @@
   &quot;companyName&quot;: { &quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;吉田国際特許事務所&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;事業所&quot; }
 }">
 class Component extends DCLogic {
-  state = { themeAttr: '', monthIndex: 1, resolved: {}, expanded: null, confirmed: false };
+  state = { themeAttr: '', monthIndex: 1, resolved: {}, expanded: null, confirmed: false, chatResult: '', chatOk: true };
 
   months = ['2026年5月度', '2026年6月度', '2026年7月度'];
   periods = ['4/16〜5/15', '5/16〜6/15', '6/16〜7/15'];
@@ -334,6 +338,33 @@ class Component extends DCLogic {
     const subject = '【給与デスク】勤怠異常のリマインド（未解消 ' + items.length + ' 件）';
     const body = ((HR.office && HR.office.name) || '') + ' の勤怠に未解消の異常があります。ご対応ください。\n\n' + lines.join('\n') + '\n\n（このメールは給与デスクのダッシュボードから作成されました）';
     window.location.href = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  };
+
+  // 未解消の勤怠異常を Slack / Discord の Webhook に送信（設定されているものすべて）
+  onChatNotify = async () => {
+    const HR = window.HRData || {}; const nt = HR.notify || {};
+    const items = this.baseAnomalies.filter(a => !this.state.resolved[a.id]);
+    const text = '【給与デスク】勤怠異常のリマインド（未解消 ' + items.length + ' 件）\n'
+      + items.map(a => '・' + a.name + '（' + a.date + '）' + this.sevMeta[a.sev].label + '：' + a.title + ' — ' + a.desc).join('\n');
+    const results = [];
+    if (!nt.slackWebhook && !nt.discordWebhook) {
+      this.setState({ chatResult: 'Webhook未設定です。設定画面でSlack/DiscordのWebhook URLを登録してください。', chatOk: false });
+      return;
+    }
+    if (nt.slackWebhook) {
+      try {
+        // Slackはプリフライト回避のためno-cors（送信は成功するが応答は読めない仕様）
+        await fetch(nt.slackWebhook, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ text }) });
+        results.push('Slack：送信しました（応答は確認不可）');
+      } catch (e) { results.push('Slack：送信に失敗（' + e.message + '）'); }
+    }
+    if (nt.discordWebhook) {
+      try {
+        const r = await fetch(nt.discordWebhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900) }) });
+        results.push(r.ok ? 'Discord：送信しました' : 'Discord：失敗（HTTP ' + r.status + '）');
+      } catch (e) { results.push('Discord：送信に失敗（' + e.message + '）'); }
+    }
+    this.setState({ chatResult: results.join(' ／ '), chatOk: !results.some(r => r.includes('失敗')) });
   };
 
   toggleResolve = (id) => this.setState(s => ({ resolved: { ...s.resolved, [id]: !s.resolved[id] }, confirmed: false }));
@@ -407,7 +438,9 @@ class Component extends DCLogic {
       peopleCount: this.payroll.length,
       grossEstimate: '¥' + this.payroll.reduce((a, r) => a + (r.gross || 0), 0).toLocaleString('ja-JP'),
       unresolvedCount,
-      hasUnresolved: unresolvedCount > 0, onRemind: this.onRemind,
+      hasUnresolved: unresolvedCount > 0, onRemind: this.onRemind, onChatNotify: this.onChatNotify,
+      hasChatResult: !!this.state.chatResult, chatResult: this.state.chatResult,
+      chatResultColor: this.state.chatOk ? 'var(--ok-fg)' : 'var(--sev-vio-fg)',
       anomalyTone: hasAnomalies ? 'alert' : 'accent',
       confirmStatus: confirmed ? '確定' : '未確定',
       confirmTone: confirmed ? 'accent' : 'alert',

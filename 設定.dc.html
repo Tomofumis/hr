@@ -130,6 +130,14 @@
           <div style="display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:500">勤怠異常のリマインド先メールアドレス</span><span style="font-size:13px;color:var(--text-2)">「メールでリマインド」でこの宛先への下書きを作成します</span></div>
           <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Input" label="" value="{{ f_notifyEmail }}" onChange="{{ on_notifyEmail }}" hint-size="100%,auto"></x-import>
         </div>
+        <div style="display:flex;flex-direction:column;gap:6px;padding:12px 0 4px;border-top:1px solid var(--border-hairline)">
+          <div style="display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:500">Slack Incoming Webhook URL</span><span style="font-size:13px;color:var(--text-2)">設定すると「チャットに通知」でSlackへ送信します（例：https://hooks.slack.com/services/…）</span></div>
+          <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Input" label="" value="{{ f_slackWebhook }}" onChange="{{ on_slackWebhook }}" hint-size="100%,auto"></x-import>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;padding:12px 0 4px;border-top:1px solid var(--border-hairline)">
+          <div style="display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:500">Discord Webhook URL</span><span style="font-size:13px;color:var(--text-2)">設定すると「チャットに通知」でDiscordへ送信します（例：https://discord.com/api/webhooks/…）</span></div>
+          <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Input" label="" value="{{ f_discordWebhook }}" onChange="{{ on_discordWebhook }}" hint-size="100%,auto"></x-import>
+        </div>
       </section>
 
       <div style="position:sticky;bottom:0;z-index:4;margin:0 -28px;padding:14px 28px;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;gap:12px">
@@ -157,7 +165,7 @@ class Component extends DCLogic {
     closing: '15日', pay: '当月25日', method: '銀行振込',
     health: '9.98', pension: '18.30', emp: '0.60', care: '1.59', childCare: '0.115', resident: true,
     notifyAnomaly: true, notifyApproval: true, notifyMonthly: false,
-    notifyEmail: 'mirumiru.ip@gmail.com',
+    notifyEmail: 'mirumiru.ip@gmail.com', slackWebhook: '', discordWebhook: '',
   };
 
   state = { themeAttr: '', monthIndex: 1, form: { ...this.defaults }, saved: { ...this.defaults } };
@@ -189,6 +197,8 @@ class Component extends DCLogic {
       if (s.rates) { const m = { health: 'health', pension: 'pension', employment: 'emp', care: 'care', childCare: 'childCare' }; Object.keys(m).forEach(k => { if (s.rates[k] != null) f[m[k]] = (s.rates[k] * 100).toString(); }); }
       if (s.office) { if (s.office.name) f.company = s.office.name; if (s.office.rep) f.rep = s.office.rep; if (s.office.addr) f.addr = s.office.addr; if (s.office.corpNumber) f.corp = s.office.corpNumber; }
       if (s.notify && s.notify.email) f.notifyEmail = s.notify.email;
+      if (s.notify && s.notify.slackWebhook != null) f.slackWebhook = s.notify.slackWebhook;
+      if (s.notify && s.notify.discordWebhook != null) f.discordWebhook = s.notify.discordWebhook;
       this.setState({ form: f, saved: { ...f } });
     } catch (e) {}
   }
@@ -203,7 +213,7 @@ class Component extends DCLogic {
       const payload = {
         rates: { health: pc(f.health), pension: pc(f.pension), employment: pc(f.emp), care: pc(f.care), childCare: pc(f.childCare) },
         office: { name: f.company, rep: f.rep, addr: f.addr, corpNumber: f.corp },
-        notify: { email: f.notifyEmail },
+        notify: { email: f.notifyEmail, slackWebhook: f.slackWebhook, discordWebhook: f.discordWebhook },
       };
       window.localStorage.setItem('hr_settings', JSON.stringify(payload));
       if (window.HRData) { Object.assign(window.HRData.rates, payload.rates); Object.assign(window.HRData.office, payload.office); window.HRData.notify = Object.assign(window.HRData.notify || {}, payload.notify); }
@@ -252,6 +262,8 @@ class Component extends DCLogic {
       f_care: f.care, on_care: ev('care'),
       f_childCare: f.childCare, on_childCare: ev('childCare'),
       f_notifyEmail: f.notifyEmail, on_notifyEmail: ev('notifyEmail'),
+      f_slackWebhook: f.slackWebhook, on_slackWebhook: ev('slackWebhook'),
+      f_discordWebhook: f.discordWebhook, on_discordWebhook: ev('discordWebhook'),
       f_resident: f.resident, on_resident: bv('resident'),
       notifs,
 
