@@ -124,7 +124,12 @@
             <h2 style="margin:0;font-size:16px;font-weight:500">確定前に確認</h2>
             <span style="{{ anomalyCountBadge }}">{{ anomalyHeadCount }}</span>
           </div>
-          <span style="font-size:12px;color:var(--text-3)">勤怠の異常は給与に反映されます</span>
+          <div style="display:flex;align-items:center;gap:12px">
+            <sc-if value="{{ hasUnresolved }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ onRemind }}" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9px;border:1px solid var(--sev-warn-border);background:var(--sev-warn-bg);color:var(--sev-warn-fg);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer"><i data-lucide="mail" width="14" height="14"></i>メールでリマインド</button>
+            </sc-if>
+            <span style="font-size:12px;color:var(--text-3)">勤怠の異常は給与に反映されます</span>
+          </div>
         </div>
 
         <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">
@@ -320,6 +325,17 @@ class Component extends DCLogic {
 
   toggleTheme = () => this.setState(s => ({ themeAttr: s.themeAttr === 'dark' ? 'light' : 'dark' }));
   cycleMonth = () => this.setState(s => ({ monthIndex: (s.monthIndex + 1) % this.months.length }));
+  // 未解消の勤怠異常を、設定のリマインド先メールアドレス宛の下書きとして開く（mailto）
+  onRemind = () => {
+    const HR = window.HRData || {};
+    const to = (HR.notify && HR.notify.email) || '';
+    const items = this.baseAnomalies.filter(a => !this.state.resolved[a.id]);
+    const lines = items.map(a => '・' + a.name + '（' + a.date + '）' + this.sevMeta[a.sev].label + '：' + a.title + ' — ' + a.desc);
+    const subject = '【給与デスク】勤怠異常のリマインド（未解消 ' + items.length + ' 件）';
+    const body = ((HR.office && HR.office.name) || '') + ' の勤怠に未解消の異常があります。ご対応ください。\n\n' + lines.join('\n') + '\n\n（このメールは給与デスクのダッシュボードから作成されました）';
+    window.location.href = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  };
+
   toggleResolve = (id) => this.setState(s => ({ resolved: { ...s.resolved, [id]: !s.resolved[id] }, confirmed: false }));
   toggleRow = (name) => this.setState(s => ({ expanded: s.expanded === name ? null : name }));
 
@@ -391,6 +407,7 @@ class Component extends DCLogic {
       peopleCount: this.payroll.length,
       grossEstimate: '¥' + this.payroll.reduce((a, r) => a + (r.gross || 0), 0).toLocaleString('ja-JP'),
       unresolvedCount,
+      hasUnresolved: unresolvedCount > 0, onRemind: this.onRemind,
       anomalyTone: hasAnomalies ? 'alert' : 'accent',
       confirmStatus: confirmed ? '確定' : '未確定',
       confirmTone: confirmed ? 'accent' : 'alert',
