@@ -70,6 +70,28 @@
     return m;
   };
 
+  // 休暇・残業申請ストア（localStorage）。ポータルが申請し、管理（休暇・有給）が承認/却下する。
+  global.HRData.requests = function () {
+    try { return JSON.parse(global.localStorage.getItem('hr_requests') || '[]'); } catch (e) { return []; }
+  };
+  global.HRData.submitRequest = function (req) {
+    try {
+      var all = global.HRData.requests();
+      req.id = 'q' + Date.now() + Math.floor(Math.random() * 1000);
+      req.status = req.status || '承認待ち';
+      all.unshift(req);
+      global.localStorage.setItem('hr_requests', JSON.stringify(all));
+      return req.id;
+    } catch (e) { return null; }
+  };
+  global.HRData.setRequestStatus = function (id, status) {
+    try {
+      var all = global.HRData.requests();
+      var r = all.find(function (x) { return x.id === id; });
+      if (r) { r.status = status; global.localStorage.setItem('hr_requests', JSON.stringify(all)); }
+    } catch (e) {}
+  };
+
   // 従業員マスタの編集値ストア（localStorage）。従業員詳細の編集を全画面に反映する。
   global.HRData.saveEmployeeOverride = function (code, patch) {
     try {

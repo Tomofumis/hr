@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/styles.css">
 <script src="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/_ds_bundle.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<script src="./hr-data.js"></script>
 <link rel="stylesheet" href="app-theme.css">
 </helmet>
 
@@ -231,16 +232,22 @@ class Component extends DCLogic {
     }));
 
     const d = this.state.decisions;
-    const requests = this.reqs.map(r => {
-      const dec = d[r.id];
+    // ポータルからの申請（共有ストア）を承認キューの先頭にマージ
+    const stored = (window.HRData && window.HRData.requests ? window.HRData.requests() : []).map(r => ({
+      id: r.id, name: r.name || r.code, type: r.type.replace('休暇', ''), period: '', days: '', reason: r.detail,
+      _stored: true, _status: r.status,
+    }));
+    const requests = [...stored, ...this.reqs].map(r => {
+      const dec = r._stored ? (r._status === '承認済' ? 'approved' : r._status === '却下' ? 'rejected' : undefined) : d[r.id];
       const resStyleBase = 'display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:500;';
+      const setStored = (st) => { window.HRData.setRequestStatus(r.id, st); this.setState({}); };
       return {
-        ...r, initial: r.name.charAt(0),
+        ...r, initial: (r.name || '?').charAt(0),
         typeStyle: this._typeStyle(r.type),
         pending: !dec, decided: !!dec,
-        onApprove: () => this.decide(r.id, 'approved'),
-        onReject: () => this.decide(r.id, 'rejected'),
-        onUndo: () => this.decide(r.id, undefined),
+        onApprove: r._stored ? (() => setStored('承認済')) : (() => this.decide(r.id, 'approved')),
+        onReject: r._stored ? (() => setStored('却下')) : (() => this.decide(r.id, 'rejected')),
+        onUndo: r._stored ? (() => setStored('承認待ち')) : (() => this.decide(r.id, undefined)),
         resultLabel: dec === 'approved' ? '承認済' : '却下',
         resultIcon: dec === 'approved' ? 'check' : 'x',
         resultStyle: dec === 'approved'
