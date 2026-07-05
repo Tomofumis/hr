@@ -18,6 +18,7 @@
 <script src="_ds/torioki-design-system-4ced921d-d027-4ce0-a389-3c2bafa05800/_ds_bundle.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="./hr-data.js"></script>
+<script src="./payroll-calc.js"></script>
 <link rel="stylesheet" href="app-theme.css">
 </helmet>
 
@@ -87,6 +88,7 @@
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="secondary" size="sm" onClick="{{ noop }}" hint-size="auto,34px">給与プレビュー</x-import>
             <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="primary" size="sm" onClick="{{ toggleEdit }}" hint-size="auto,34px">情報を編集</x-import>
+            <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="secondary" size="sm" onClick="{{ toggleSim }}" hint-size="auto,34px">昇給シミュレーション</x-import>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;border-top:1px solid var(--border-hairline);padding-top:16px">
@@ -96,6 +98,40 @@
           <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--text-3)">ログインメール</span><span style="font-size:14px;font-weight:500;font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis">t.yamada@example.co.jp</span></div>
         </div>
       </section>
+
+      <sc-if value="{{ simOpen }}" hint-placeholder-val="{{ false }}">
+        <section style="background:var(--surface);border:1px solid var(--accent-soft-border);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:15px;font-weight:500">昇給シミュレーション</span>
+            <span style="font-size:12px;color:var(--text-3)">新しい基本給を入力すると、手取り・会社負担・等級への影響を試算します</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:13px;color:var(--text-3)">新しい基本給</span>
+            <input value="{{ sim.base }}" onInput="{{ sim.onBase }}" style="width:140px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-1);font-family:var(--font-mono);font-size:13px;outline:none">
+            <span style="font-size:13px;color:var(--text-3)">円</span>
+          </div>
+          <div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:560px">
+            <thead><tr>
+              <th style="border:1px solid var(--border-strong);padding:6px 10px;font-size:12px;color:var(--text-3);background:var(--surface-sunken);text-align:left">項目</th>
+              <th style="border:1px solid var(--border-strong);padding:6px 10px;font-size:12px;color:var(--text-3);background:var(--surface-sunken);text-align:right">現行</th>
+              <th style="border:1px solid var(--border-strong);padding:6px 10px;font-size:12px;color:var(--text-3);background:var(--surface-sunken);text-align:right">昇給後（月変改定後）</th>
+              <th style="border:1px solid var(--border-strong);padding:6px 10px;font-size:12px;color:var(--text-3);background:var(--surface-sunken);text-align:right">差額</th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{ sim.rows }}" as="r" hint-placeholder-count="5">
+                <tr>
+                  <td style="border:1px solid var(--border-strong);padding:6px 10px;font-size:13px">{{ r.label }}</td>
+                  <td style="border:1px solid var(--border-strong);padding:6px 10px;font-size:13px;text-align:right;font-family:var(--font-mono)">{{ r.cur }}</td>
+                  <td style="border:1px solid var(--border-strong);padding:6px 10px;font-size:13px;text-align:right;font-family:var(--font-mono)">{{ r.next }}</td>
+                  <td style="border:1px solid var(--border-strong);padding:6px 10px;font-size:13px;text-align:right;font-family:var(--font-mono);color:{{ r.diffColor }}">{{ r.diff }}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table></div>
+          <div style="font-size:13px;color:{{ sim.noteColor }};font-weight:500">{{ sim.note }}</div>
+          <div style="font-size:12px;color:var(--text-3)">※ 標準報酬は月変（随時改定）後の等級で試算。改定までの3ヶ月間は現行の社会保険料のままです。</div>
+        </section>
+      </sc-if>
 
       <sc-if value="{{ editOpen }}" hint-placeholder-val="{{ false }}">
         <section style="background:var(--surface);border:1px solid var(--accent-soft-border);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
@@ -142,7 +178,7 @@
   &quot;companyName&quot;: { &quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;吉田国際特許事務所&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;事業所&quot; }
 }">
 class Component extends DCLogic {
-  state = { themeAttr: '', monthIndex: 1, editOpen: false, ed: null, saved: false };
+  state = { themeAttr: '', monthIndex: 1, editOpen: false, ed: null, saved: false, simOpen: false, simBase: '' };
 
   // 選択従業員（従業員一覧でクリックしたコード。無ければ A-001）
   _emp() {
@@ -152,6 +188,11 @@ class Component extends DCLogic {
     try { code = window.localStorage.getItem('hr_selected_emp') || 'A-001'; } catch (e) {}
     return HR.employees.find(e => e.code === code) || HR.employees[0];
   }
+  toggleSim = () => {
+    const e = this._emp();
+    this.setState(s => ({ simOpen: !s.simOpen, simBase: s.simBase || String((e && e.base) || 0) }));
+  };
+
   toggleEdit = () => {
     const e = this._emp();
     this.setState(s => ({ editOpen: !s.editOpen, saved: false, ed: e ? {
@@ -257,6 +298,33 @@ class Component extends DCLogic {
       empDept: (this._emp() || {}).dept || '—', empJoined: (this._emp() || {}).joined || '—',
       empKubun: (this._emp() || {}).kubun || '正社員', empInitial: ((this._emp() || {}).name || '?').charAt(0),
       editOpen: this.state.editOpen, toggleEdit: this.toggleEdit,
+      simOpen: this.state.simOpen, toggleSim: this.toggleSim,
+      sim: (() => {
+        const C = typeof window !== 'undefined' && window.PayrollCalc;
+        const e = this._emp();
+        if (!C || !e || e.type === '時給') return { base: this.state.simBase, onBase: () => {}, rows: [], note: e && e.type === '時給' ? '時給者のシミュレーションは未対応です' : '', noteColor: 'var(--text-3)' };
+        const nb = parseInt(String(this.state.simBase).replace(/[^0-9]/g, ''), 10) || (e.base || 0);
+        const cur = C.calc(e);
+        // 月変後：新しい報酬月額（新基本給＋残業＋通勤）で等級を再判定
+        const newGrade = C.standardMonthly(nb + cur.overtime + cur.commute);
+        const next = C.calc({ ...e, base: nb, standardMonthly: newGrade.health });
+        const f = (n) => Number(n || 0).toLocaleString('ja-JP');
+        const d = (a, b) => { const v = b - a; return { text: (v >= 0 ? '+' : '') + f(v), color: v > 0 ? 'var(--ok-fg)' : v < 0 ? 'var(--sev-vio-fg)' : 'var(--text-3)' }; };
+        const rows = [
+          ['基本給', cur.base, next.base], ['総支給', cur.gross, next.gross],
+          ['社会保険料（本人）', cur.social, next.social], ['所得税', cur.incomeTax, next.incomeTax],
+          ['手取り（差引支給）', cur.net, next.net], ['会社負担込み人件費', cur.totalCost, next.totalCost],
+        ].map(([label, a, b]) => { const dd = d(a, b); return { label, cur: f(a), next: f(b), diff: dd.text, diffColor: dd.color }; });
+        const curGrade = C.standardMonthly(e.standardMonthly || 0).healthGrade;
+        const gd = newGrade.healthGrade - curGrade;
+        const note = Math.abs(gd) >= 2
+          ? `標準報酬が ${curGrade}等級 → ${newGrade.healthGrade}等級（${gd > 0 ? '+' : ''}${gd}）：随時改定（月額変更届）の対象になります`
+          : `標準報酬の等級変動は ${gd === 0 ? 'なし' : gd + '等級'}：月変対象ではありません（定時決定で反映）`;
+        return {
+          base: this.state.simBase, onBase: (ev) => this.setState({ simBase: ev.target.value }),
+          rows, note, noteColor: Math.abs(gd) >= 2 ? 'var(--sev-warn-fg)' : 'var(--ok-fg)',
+        };
+      })(),
       ed: this.state.ed ? {
         baseLabel: (this._emp() || {}).type === '時給' ? '時給' : '基本給',
         base: this.state.ed.base, onBase: (e) => this._setEd('base', e.target.value),
