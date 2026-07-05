@@ -140,6 +140,18 @@
         </div>
       </section>
 
+      <section style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:11px">
+          <span style="width:34px;height:34px;border-radius:9px;background:var(--accent-soft);display:grid;place-items:center;flex:0 0 auto"><i data-lucide="database" width="17" height="17" style="color:var(--accent)"></i></span>
+          <div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:500">データのバックアップ・復元</span><span style="font-size:12px;color:var(--text-3)">設定・マスタ編集・勤怠確定値・申請をJSONで書き出し／読み込みします（このブラウザのデータ）</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button onClick="{{ onExport }}" style="display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-1);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer"><i data-lucide="download" width="15" height="15" style="color:var(--text-3)"></i>エクスポート（JSON）</button>
+          <label style="display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-1);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer"><i data-lucide="upload" width="15" height="15" style="color:var(--text-3)"></i>インポート<input type="file" accept=".json" onChange="{{ onImport }}" style="display:none"></label>
+          <sc-if value="{{ hasBackupMsg }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--ok-fg)">{{ backupMsg }}</span></sc-if>
+        </div>
+      </section>
+
       <div style="position:sticky;bottom:0;z-index:4;margin:0 -28px;padding:14px 28px;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;gap:12px">
         <sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}">
           <span style="margin-right:auto;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--sev-warn-fg)"><i data-lucide="circle-dot" width="14" height="14"></i>未保存の変更があります</span>
@@ -168,7 +180,7 @@ class Component extends DCLogic {
     notifyEmail: 'mirumiru.ip@gmail.com', slackWebhook: '', discordWebhook: '',
   };
 
-  state = { themeAttr: '', monthIndex: 1, form: { ...this.defaults }, saved: { ...this.defaults } };
+  state = { themeAttr: '', monthIndex: 1, form: { ...this.defaults }, saved: { ...this.defaults }, backupMsg: '' };
   months = ['2026年5月度', '2026年6月度', '2026年7月度'];
 
   nav = [
@@ -206,6 +218,35 @@ class Component extends DCLogic {
   toggleTheme = () => this.setState(s => ({ themeAttr: s.themeAttr === 'dark' ? 'light' : 'dark' }));
   cycleMonth = () => this.setState(s => ({ monthIndex: (s.monthIndex + 1) % this.months.length }));
   setField = (k, v) => this.setState(s => ({ form: { ...s.form, [k]: v } }));
+  BACKUP_KEYS = ['hr_settings', 'hr_emp_overrides', 'hr_attendance', 'hr_requests', 'hr_selected_emp'];
+  onExport = () => {
+    try {
+      const data = { exportedAt: new Date().toISOString(), app: '給与デスク' };
+      this.BACKUP_KEYS.forEach(k => { const v = window.localStorage.getItem(k); if (v != null) data[k] = v; });
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = '給与デスク_バックアップ.json'; document.body.appendChild(a); a.click();
+      document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1500);
+      this.setState({ backupMsg: 'エクスポートしました' });
+    } catch (e) { this.setState({ backupMsg: 'エクスポートに失敗しました' }); }
+  };
+  onImport = (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        let n = 0;
+        this.BACKUP_KEYS.forEach(k => { if (data[k] != null) { window.localStorage.setItem(k, data[k]); n++; } });
+        this.setState({ backupMsg: n + ' 項目を復元しました。ページを再読み込みすると反映されます。' });
+        this._loadSaved();
+      } catch (e) { this.setState({ backupMsg: '復元に失敗しました（JSONを確認してください）' }); }
+    };
+    reader.readAsText(file);
+  };
+
   onSave = () => {
     const f = this.state.form;
     try {
@@ -269,6 +310,8 @@ class Component extends DCLogic {
 
       dirty, clean: !dirty,
       onSave: this.onSave, onCancel: this.onCancel,
+      onExport: this.onExport, onImport: this.onImport,
+      hasBackupMsg: !!this.state.backupMsg, backupMsg: this.state.backupMsg,
     };
   }
 }
