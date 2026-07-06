@@ -75,6 +75,22 @@
     return m;
   };
 
+  // 入社（従業員の追加）。hr_added_emps に永続化し、起動時にマスタへマージする。
+  global.HRData.addEmployee = function (emp) {
+    try {
+      var codes = global.HRData.employees.map(function (e) { return +String(e.code).replace(/\D/g, ''); });
+      emp.code = 'A-' + ('00' + (Math.max.apply(null, codes) + 1)).slice(-3);
+      global.HRData.employees.push(emp);
+      if (global.localStorage) {
+        var added = JSON.parse(global.localStorage.getItem('hr_added_emps') || '[]');
+        added.push(emp);
+        global.localStorage.setItem('hr_added_emps', JSON.stringify(added));
+      }
+      global.HRData.audit('従業員の追加（入社）', emp.code + '：' + emp.name + '（' + (emp.joined || '') + ' 入社）');
+      return emp.code;
+    } catch (e) { return null; }
+  };
+
   // 月次スナップショット（給与の確定）。給与計算の「確定」で当月の全員分計算結果を
   // 保存し、賃金台帳・源泉徴収簿・ポータルの過去明細が実履歴を参照できるようにする。
   global.HRData.snapshots = function () {
@@ -190,6 +206,8 @@
   };
   try {
     if (global.localStorage) {
+      var added = JSON.parse(global.localStorage.getItem('hr_added_emps') || '[]');
+      added.forEach(function (e) { if (!global.HRData.employees.some(function (x) { return x.code === e.code; })) global.HRData.employees.push(e); });
       var ov = JSON.parse(global.localStorage.getItem('hr_emp_overrides') || 'null');
       if (ov) global.HRData.employees.forEach(function (e) { if (ov[e.code]) Object.assign(e, ov[e.code]); });
     }
