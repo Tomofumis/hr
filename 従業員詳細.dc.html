@@ -89,6 +89,7 @@
             <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="secondary" size="sm" onClick="{{ noop }}" hint-size="auto,34px">給与プレビュー</x-import>
             <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="primary" size="sm" onClick="{{ toggleEdit }}" hint-size="auto,34px">情報を編集</x-import>
             <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="secondary" size="sm" onClick="{{ toggleSim }}" hint-size="auto,34px">昇給シミュレーション</x-import>
+            <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="secondary" size="sm" onClick="{{ toggleLife }}" hint-size="auto,34px">ライフイベント</x-import>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;border-top:1px solid var(--border-hairline);padding-top:16px">
@@ -98,6 +99,32 @@
           <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--text-3)">ログインメール</span><span style="font-size:14px;font-weight:500;font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis">t.yamada@example.co.jp</span></div>
         </div>
       </section>
+
+      <sc-if value="{{ lifeOpen }}" hint-placeholder-val="{{ false }}">
+        <section style="background:var(--surface);border:1px solid var(--accent-soft-border);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:15px;font-weight:500">ライフイベントの手続き（扶養異動）</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <select value="{{ life.kind }}" onChange="{{ life.onKind }}" style="padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-1);font-family:inherit;font-size:13px;cursor:pointer">
+              <sc-for list="{{ life.kinds }}" as="o" hint-placeholder-count="3"><option value="{{ o }}">{{ o }}</option></sc-for>
+            </select>
+            <span style="font-size:13px;color:var(--text-3)">事由発生日</span>
+            <input value="{{ life.date }}" onInput="{{ life.onDate }}" placeholder="2026/07/15" style="width:120px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-1);font-family:var(--font-mono);font-size:13px;outline:none">
+            <button onClick="{{ life.onApply }}" style="padding:9px 18px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-on);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer">適用（扶養数を更新）</button>
+            <span style="font-size:13px;color:var(--text-2)">現在の扶養親族等の数：<span style="font-family:var(--font-mono);font-weight:500">{{ life.deps }}人</span></span>
+          </div>
+          <sc-if value="{{ life.applied }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--border-hairline);padding-top:10px">
+              <span style="font-size:13px;color:var(--ok-fg);font-weight:500">{{ life.msg }}（所得税の計算に当月から自動反映されます）</span>
+              <sc-for list="{{ life.todos }}" as="t" hint-placeholder-count="3">
+                <div style="display:grid;grid-template-columns:1fr auto;gap:12px;padding:7px 0;border-bottom:1px solid var(--border-hairline)">
+                  <span style="font-size:13px">{{ t.title }} <span style="font-size:12px;color:var(--text-3)">{{ t.desc }}</span></span>
+                  <span style="font-size:13px;font-family:var(--font-mono);color:var(--sev-warn-fg);white-space:nowrap">{{ t.due }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
 
       <sc-if value="{{ simOpen }}" hint-placeholder-val="{{ false }}">
         <section style="background:var(--surface);border:1px solid var(--accent-soft-border);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
@@ -178,7 +205,7 @@
   &quot;companyName&quot;: { &quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;吉田国際特許事務所&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;事業所&quot; }
 }">
 class Component extends DCLogic {
-  state = { themeAttr: '', monthIndex: 1, editOpen: false, ed: null, saved: false, simOpen: false, simBase: '' };
+  state = { themeAttr: '', monthIndex: 1, editOpen: false, ed: null, saved: false, simOpen: false, simBase: '', lifeOpen: false, lifeKind: '結婚（配偶者を扶養に追加）', lifeDate: '2026/07/15', lifeMsg: '' };
 
   // 選択従業員（従業員一覧でクリックしたコード。無ければ A-001）
   _emp() {
@@ -188,6 +215,17 @@ class Component extends DCLogic {
     try { code = window.localStorage.getItem('hr_selected_emp') || 'A-001'; } catch (e) {}
     return HR.employees.find(e => e.code === code) || HR.employees[0];
   }
+  toggleLife = () => this.setState(s => ({ lifeOpen: !s.lifeOpen, lifeMsg: '' }));
+  applyLife = () => {
+    const e = this._emp();
+    if (!e || !window.HRData) return;
+    const minus = this.state.lifeKind.indexOf('外す') >= 0;
+    const next = Math.max(0, (e.dependents || 0) + (minus ? -1 : 1));
+    window.HRData.saveEmployeeOverride(e.code, { dependents: next });
+    window.HRData.audit('ライフイベント', e.code + '：' + this.state.lifeKind + '（' + this.state.lifeDate + '）扶養 ' + (e.dependents || 0) + '→' + next + '人');
+    this.setState({ lifeMsg: this.state.lifeKind + ' を適用しました：扶養親族等の数 ' + next + '人' });
+  };
+
   toggleSim = () => {
     const e = this._emp();
     this.setState(s => ({ simOpen: !s.simOpen, simBase: s.simBase || String((e && e.base) || 0) }));
@@ -299,6 +337,24 @@ class Component extends DCLogic {
       empKubun: (this._emp() || {}).kubun || '正社員', empInitial: ((this._emp() || {}).name || '?').charAt(0),
       editOpen: this.state.editOpen, toggleEdit: this.toggleEdit,
       simOpen: this.state.simOpen, toggleSim: this.toggleSim,
+      lifeOpen: this.state.lifeOpen, toggleLife: this.toggleLife,
+      life: (() => {
+        const e = this._emp() || {};
+        const dm = String(this.state.lifeDate).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+        const add = (days) => { if (!dm) return '—'; const d = new Date(+dm[1], +dm[2] - 1, +dm[3] + days); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+        return {
+          kinds: ['結婚（配偶者を扶養に追加）', '出産（子を扶養に追加）', '就職等（扶養から外す）'],
+          kind: this.state.lifeKind, onKind: (ev) => this.setState({ lifeKind: ev.target.value }),
+          date: this.state.lifeDate, onDate: (ev) => this.setState({ lifeDate: ev.target.value }),
+          deps: e.dependents || 0,
+          onApply: this.applyLife, applied: !!this.state.lifeMsg, msg: this.state.lifeMsg,
+          todos: [
+            { title: '健康保険 被扶養者（異動）届', desc: '年金事務所へ（国民年金第3号関係届と併せて）', due: '〜' + add(5) + '（5日以内）' },
+            { title: '扶養控除等申告書の差し替え', desc: '本人から再提出（源泉税の扶養数に反映）', due: '次回給与まで' },
+            { title: '保険証の発行/回収', desc: '追加は発行、削除は回収して返却', due: '随時' },
+          ],
+        };
+      })(),
       sim: (() => {
         const C = typeof window !== 'undefined' && window.PayrollCalc;
         const e = this._emp();
