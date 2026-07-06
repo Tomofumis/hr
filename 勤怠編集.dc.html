@@ -120,6 +120,8 @@
 
       <section style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden">
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border-hairline)">
+          <sc-if value="{{ hasCsvMsg }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:{{ csvMsgColor }}">{{ csvMsg }}</span></sc-if>
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-family:inherit;font-size:13px;cursor:pointer"><i data-lucide="upload" width="14" height="14"></i>CSVインポート<input type="file" accept=".csv,text/csv" onChange="{{ onCsvImport }}" style="display:none"></label>
           <button onClick="{{ noop }}" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-family:inherit;font-size:13px;cursor:pointer"><i data-lucide="list-checks" width="14" height="14"></i>一括操作<i data-lucide="chevron-down" width="13" height="13"></i></button>
         </div>
         <div style="overflow-x:auto">
@@ -265,7 +267,7 @@
   &quot;companyName&quot;: { &quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;吉田国際特許事務所&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;事業所&quot; }
 }">
 class Component extends DCLogic {
-  state = { themeAttr: '', monthIndex: 1, days: null, submitted: false, locked: false, editing: null, modal: null, clampEarly: false, empIndex: 0 };
+  state = { themeAttr: '', monthIndex: 1, days: null, submitted: false, locked: false, editing: null, modal: null, clampEarly: false, empIndex: 0, csvMsg: '', csvOk: true };
 
   // 従業員は共通マスタを参照。前/次で切替（勤怠データは従業員ごとに決定的に生成）。
   _emps() {
@@ -441,6 +443,39 @@ class Component extends DCLogic {
     };
     this.setState({ days, editing: null, modal: null, submitted: false });
   };
+  // 勤怠CSVの取込：ヘッダー任意、各行「日付,出勤,退勤[,休憩分]」（例 6/3,08:45,18:40,60）。
+  // 日付が当月の行にマッチした日へ打刻を反映し、再計算する。
+  onCsvImport = (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const lines = String(reader.result).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const days = this._days().map(d => ({ ...d }));
+        let applied = 0;
+        lines.forEach(line => {
+          const c = line.split(',').map(x => x.trim());
+          if (c.length < 3 || !/\d/.test(c[0])) return;   // ヘッダー等はスキップ
+          const dm = c[0].match(/(\d{1,2})\/(\d{1,2})$/) || c[0].match(/(\d{1,2})[月\/](\d{1,2})/);
+          if (!dm) return;
+          const key = (+dm[1]) + '/' + (+dm[2]);
+          const day = days.find(d => d.date === key && d.scheduled);
+          if (!day) return;
+          const tin = this._parse(c[1]), tout = this._parse(c[2]);
+          if (tin == null && tout == null) return;
+          if (tin != null) { day.effIn = tin; day.rawIn = this._clock(tin); }
+          if (tout != null) { day.effOut = tout; day.rawOut = this._clock(tout); }
+          if (c[3] != null && c[3] !== '' && !isNaN(+c[3])) day.breakMin = +c[3];
+          day.type = '通常勤務';
+          applied++;
+        });
+        this.setState({ days, submitted: false, csvMsg: applied + ' 件の打刻を取り込みました', csvOk: true });
+      } catch (e) { this.setState({ csvMsg: '取込に失敗しました（形式：日付,出勤,退勤[,休憩分]）', csvOk: false }); }
+    };
+    reader.readAsText(file);
+  };
+
   onSubmit = () => {
     const t = this._totals(this._days());
     const ok = !(t.alerts > 0 || t.over36);
@@ -562,6 +597,8 @@ class Component extends DCLogic {
       empName: this._emp().name, empCode: this._emp().code, empInitial: (this._emp().name || '?').charAt(0),
       empPos: (this.state.empIndex + 1) + ' / ' + this._emps().length + ' 人',
       onPrevEmp: () => this.stepEmp(-1), onNextEmp: () => this.stepEmp(1),
+      onCsvImport: this.onCsvImport, hasCsvMsg: !!this.state.csvMsg, csvMsg: this.state.csvMsg,
+      csvMsgColor: this.state.csvOk ? 'var(--ok-fg)' : 'var(--sev-vio-fg)',
       clampLabel: this.state.clampEarly ? '早出を所定始業に丸める：ON' : '早出を所定始業に丸める：OFF',
       clampStyle: `display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;font-family:inherit;font-size:12px;cursor:pointer;border:1px solid ${this.state.clampEarly ? 'var(--accent-soft-border)' : 'var(--border)'};${this.state.clampEarly ? 'background:var(--accent-soft);color:var(--accent)' : 'background:var(--surface);color:var(--text-2)'}`,
       onSubmit: this.onSubmit,
