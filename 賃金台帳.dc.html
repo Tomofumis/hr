@@ -95,7 +95,7 @@
           </tbody>
         </table>
       </div>
-      <div style="font-size:12px;color:var(--text-3)">※ デモのため各月は当月の計算値を表示しています。実運用では各月の確定値を記録します。</div>
+      <div style="font-size:12px;color:var(--text-3)">※ 確定済みの月は確定時の実績（スナップショット）、未確定の月は当月の計算値を表示します。</div>
     </main>
   </div>
 </div>
@@ -138,18 +138,24 @@ class Component extends DCLogic {
     const emps = HR.employees || [];
     const empOptions = emps.map((e, i) => ({ value: String(i), label: e.code + ' ' + e.name }));
     const sel = emps[this.state.selIndex] || emps[0] || {};
-    const x = C ? C.calc(sel) : {};
-    const n = this.months.length;
-    const ITEMS = [
-      ['基本給', x.base], ['残業手当', x.overtime], ['通勤手当', x.commute], ['総支給', x.gross, true],
-      ['健康保険料', x.health], ['介護保険料', x.care], ['子ども・子育て', x.childCare], ['厚生年金保険料', x.pension],
-      ['雇用保険料', x.employment], ['所得税', x.incomeTax], ['住民税', x.residentTax], ['控除計', x.deduction, true],
-      ['差引支給額', x.net, true],
+    const x = C ? C.calc(HR.employeeWithAttendance ? HR.employeeWithAttendance(sel) : sel) : {};
+    // 各月：確定済みスナップショットがあれば実績、無ければ当月計算値
+    const monthly = this.months.map((_, i) => {
+      const ym = '2026-' + ('0' + (i + 1)).slice(-2);
+      const sp = HR.snapshotOf && HR.snapshotOf(ym);
+      const r = sp && sp.rows.find(rr => rr.code === sel.code);
+      return r || x;
+    });
+    const KEYS = [
+      ['基本給', 'base'], ['残業手当', 'overtime'], ['通勤手当', 'commute'], ['総支給', 'gross', true],
+      ['健康保険料', 'health'], ['介護保険料', 'care'], ['子ども・子育て', 'childCare'], ['厚生年金保険料', 'pension'],
+      ['雇用保険料', 'employment'], ['所得税', 'incomeTax'], ['住民税', 'residentTax'], ['控除計', 'deduction', true],
+      ['差引支給額', 'net', true],
     ];
-    const rows = ITEMS.map(([label, v, bold]) => ({
+    const rows = KEYS.map(([label, k, bold]) => ({
       label,
-      cells: this.months.map(() => this.fmt(v || 0)),
-      total: this.fmt((v || 0) * n),
+      cells: monthly.map(m => this.fmt(m[k] || 0)),
+      total: this.fmt(monthly.reduce((a, m) => a + (m[k] || 0), 0)),
       trStyle: bold ? 'background:var(--surface-sunken)' : '',
     }));
 
