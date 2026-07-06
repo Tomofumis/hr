@@ -119,6 +119,25 @@
       </section>
 
       <!-- ANOMALY HERO -->
+      <section style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <h2 style="margin:0;font-size:16px;font-weight:500">人件費の推移（2026年1〜6月・会社負担込み）</h2>
+          <div style="display:flex;gap:14px;font-size:12px;color:var(--text-3)">
+            <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent)"></span>確定済み（実績）</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent-soft);border:1px solid var(--accent-soft-border)"></span>未確定（当月計算値）</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:14px;height:170px;padding:0 6px">
+          <sc-for list="{{ chartBars }}" as="b" hint-placeholder-count="6">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
+              <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-2);font-variant-numeric:tabular-nums">{{ b.value }}</span>
+              <div style="{{ b.barStyle }}"></div>
+              <span style="font-size:12px;color:var(--text-3)">{{ b.label }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
       <section style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--border-hairline)">
           <div style="display:flex;align-items:center;gap:10px">
@@ -438,6 +457,20 @@ class Component extends DCLogic {
       loading, notLoading: !loading,
       peopleCount: this.payroll.length,
       grossEstimate: '¥' + this.payroll.reduce((a, r) => a + (r.gross || 0), 0).toLocaleString('ja-JP'),
+      chartBars: (() => {
+        const HR = window.HRData;
+        const live = this.payroll.reduce((a, r) => a + (r.totalCost || 0), 0);
+        const months = [1, 2, 3, 4, 5, 6].map(mm => {
+          const sp = HR && HR.snapshotOf && HR.snapshotOf('2026-' + ('0' + mm).slice(-2));
+          return { mm, cost: sp ? sp.totals.totalCost : live, actual: !!sp };
+        });
+        const max = Math.max(...months.map(m => m.cost), 1);
+        return months.map(m => ({
+          label: m.mm + '月' + (m.actual ? '' : '（見込）'),
+          value: Math.round(m.cost / 10000).toLocaleString('ja-JP') + '万',
+          barStyle: `width:100%;max-width:64px;height:${Math.max(4, Math.round(m.cost / max * 120))}px;border-radius:6px 6px 0 0;${m.actual ? 'background:var(--accent)' : 'background:var(--accent-soft);border:1px solid var(--accent-soft-border)'}`,
+        }));
+      })(),
       totalCostEstimate: '¥' + this.payroll.reduce((a, r) => a + (r.totalCost || 0), 0).toLocaleString('ja-JP'),
       unresolvedCount,
       hasUnresolved: unresolvedCount > 0, onRemind: this.onRemind, onChatNotify: this.onChatNotify,
