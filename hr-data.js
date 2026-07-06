@@ -91,6 +91,27 @@
     } catch (e) { return null; }
   };
 
+  // 賞与の確定。支給日つきで全員分の賞与計算を保存し、賞与支払届・仕訳の元データにする。
+  global.HRData.finalizeBonus = function (payDate) {
+    try {
+      var C = global.PayrollCalc;
+      if (!C) return null;
+      var rows = global.HRData.employees.filter(function (e) { return (e.bonus || 0) > 0; }).map(function (e) {
+        var b = C.calcBonus({ prevPay: e.prevPay, dependents: e.dependents, care: e.care, socialApplicable: e.socialApplicable, taxColumn: e.taxColumn, bonusTax: e.bonusTaxOtsu || 0 }, e.bonus);
+        return { code: e.code, name: e.name, gross: e.bonus, standardBonus: b.standardBonus, social: b.social, incomeTax: b.incomeTax, net: b.net };
+      });
+      var totals = rows.reduce(function (a, r) { a.gross += r.gross; a.social += r.social; a.incomeTax += r.incomeTax; a.net += r.net; return a; }, { gross: 0, social: 0, incomeTax: 0, net: 0 });
+      var snap = { finalizedAt: new Date().toISOString(), payDate: payDate, rows: rows, totals: totals };
+      global.localStorage.setItem('hr_bonus', JSON.stringify(snap));
+      global.HRData.audit('賞与の確定', payDate + ' 支給（' + rows.length + '名・総額 ' + totals.gross.toLocaleString('ja-JP') + '）');
+      return snap;
+    } catch (e) { return null; }
+  };
+  global.HRData.bonusSnapshot = function () {
+    try { return JSON.parse(global.localStorage.getItem('hr_bonus') || 'null'); } catch (e) { return null; }
+  };
+  global.HRData.unfinalizeBonus = function () { try { global.localStorage.removeItem('hr_bonus'); global.HRData.audit('賞与確定の解除', ''); } catch (e) {} };
+
   // 月次スナップショット（給与の確定）。給与計算の「確定」で当月の全員分計算結果を
   // 保存し、賃金台帳・源泉徴収簿・ポータルの過去明細が実履歴を参照できるようにする。
   global.HRData.snapshots = function () {

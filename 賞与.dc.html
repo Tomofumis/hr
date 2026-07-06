@@ -98,6 +98,18 @@
       <section style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border-hairline)">
           <h2 style="margin:0;font-size:16px;font-weight:500">賞与明細（従業員別）</h2>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <sc-if value="{{ notFinalized }}" hint-placeholder-val="{{ true }}">
+              <span style="font-size:12px;color:var(--text-3)">支給日</span>
+              <input value="{{ payDate }}" onInput="{{ onPayDate }}" style="width:118px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-1);font-family:var(--font-mono);font-size:12px;outline:none">
+              <button onClick="{{ onFinalizeBonus }}" style="padding:8px 14px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-on);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer">賞与を確定</button>
+            </sc-if>
+            <sc-if value="{{ finalized }}" hint-placeholder-val="{{ false }}">
+              <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:500;background:var(--ok-bg);color:var(--ok-fg);border:1px solid var(--ok-border)"><i data-lucide="lock" width="13" height="13"></i>確定済み（{{ bonusPayDate }} 支給）</span>
+              <button onClick="{{ onBonusCsv }}" style="padding:7px 13px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-1);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer">仕訳CSV（freee）</button>
+              <button onClick="{{ onUnfinalizeBonus }}" style="padding:7px 13px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-family:inherit;font-size:12px;cursor:pointer">確定を解除</button>
+            </sc-if>
+          </div>
           <span style="font-size:12px;color:var(--text-3)">賞与は社会保険料・源泉所得税を控除（住民税なし）</span>
         </div>
         <div style="overflow-x:auto">
@@ -134,6 +146,30 @@
         </div>
       </section>
 
+      <sc-if value="{{ finalized }}" hint-placeholder-val="{{ false }}">
+        <section style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div style="font-size:15px;font-weight:500">賞与支払届 プレビュー（健康保険・厚生年金保険 被保険者賞与支払届）</div>
+            <span style="font-size:13px;color:var(--sev-warn-fg);font-weight:500">提出期限：支給日から5日以内（〜{{ bonusDue }}・年金事務所へ）</span>
+          </div>
+          <div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:560px">
+            <thead><tr>
+              <th style="border:1px solid var(--border-strong);padding:6px 10px;font-size:12px;color:var(--text-3);background:var(--surface-sunken);text-align:left">被保険者</th>
+              <th style="border:1px solid var(--border-strong);padding:6px 10px;font-size:12px;color:var(--text-3);background:var(--surface-sunken);text-align:right">賞与額（通貨）</th>
+              <th style="border:1px solid var(--border-strong);padding:6px 10px;font-size:12px;color:var(--text-3);background:var(--surface-sunken);text-align:right">標準賞与額（1,000円未満切捨て）</th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{ notifRows }}" as="r" hint-placeholder-count="6">
+                <tr>
+                  <td style="border:1px solid var(--border-strong);padding:6px 10px;font-size:13px">{{ r.name }}</td>
+                  <td style="border:1px solid var(--border-strong);padding:6px 10px;font-size:13px;text-align:right;font-family:var(--font-mono)">{{ r.gross }}</td>
+                  <td style="border:1px solid var(--border-strong);padding:6px 10px;font-size:13px;text-align:right;font-family:var(--font-mono)">{{ r.standard }}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table></div>
+          <div style="font-size:12px;color:var(--text-3)">※ 社会保険の加入対象者のみ記載。支給日 {{ bonusPayDate }}・事業所 {{ company }}。</div>
+        </section>
     </main>
   </div>
 </div>
@@ -144,7 +180,7 @@
   &quot;companyName&quot;: { &quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;吉田国際特許事務所&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;事業所&quot; }
 }">
 class Component extends DCLogic {
-  state = { themeAttr: '', monthIndex: 1 };
+  state = { themeAttr: '', monthIndex: 1, payDate: '2026/07/10' };
   months = ['2026年5月度', '2026年6月度', '2026年7月度'];
 
   nav = [
@@ -212,6 +248,43 @@ class Component extends DCLogic {
       cycleMonth: this.cycleMonth,
       navItems,
       onRun: () => {}, onPreview: () => {},
+      ...(() => {
+        const HR = window.HRData;
+        const snap = HR && HR.bonusSnapshot ? HR.bonusSnapshot() : null;
+        const f = (n) => Number(n || 0).toLocaleString('ja-JP');
+        const due = (() => {
+          if (!snap) return '';
+          const m = String(snap.payDate).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+          if (!m) return '';
+          const d = new Date(+m[1], +m[2] - 1, +m[3] + 5);
+          return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+        })();
+        return {
+          finalized: !!snap, notFinalized: !snap,
+          payDate: this.state.payDate, onPayDate: (e) => this.setState({ payDate: e.target.value }),
+          bonusPayDate: snap ? snap.payDate : '', bonusDue: due,
+          company: (HR && HR.office && HR.office.name) || '',
+          onFinalizeBonus: () => { HR.finalizeBonus(this.state.payDate); this.setState({}); },
+          onUnfinalizeBonus: () => { HR.unfinalizeBonus(); this.setState({}); },
+          notifRows: snap ? snap.rows.filter(r => { const e = HR.employees.find(x => x.code === r.code); return e && e.socialApplicable !== false; }).map(r => ({ name: r.name, gross: f(r.gross), standard: f(r.standardBonus) })) : [],
+          onBonusCsv: () => {
+            if (!snap) return;
+            const memo = snap.payDate + ' 支給賞与（' + ((HR.office && HR.office.name) || '') + '）';
+            const rows = [
+              [snap.payDate, '賞与手当', snap.totals.gross, '', '', memo],
+              [snap.payDate, '', '', '預り金', snap.totals.social, memo + '（社会保険料）'],
+              [snap.payDate, '', '', '預り金', snap.totals.incomeTax, memo + '（源泉所得税）'],
+              [snap.payDate, '', '', '普通預金', snap.totals.net, memo + '（差引支給）'],
+            ];
+            const csv = '\ufeff' + [['日付', '借方勘定科目', '借方金額', '貸方勘定科目', '貸方金額', '摘要'].join(','), ...rows.map(r => r.join(','))].join('\r\n') + '\r\n';
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = '賞与仕訳_freee.csv'; document.body.appendChild(a); a.click();
+            document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1500);
+          },
+        };
+      })(),
       s_people: this.bonus.length,
       s_gross: this.yen(tg), s_deduct: this.yen(ti + tt), s_net: this.yen(tn),
       t_ins: this.fmt(ti), t_tax: this.fmt(tt),
