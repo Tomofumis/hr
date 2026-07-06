@@ -77,7 +77,9 @@
           <button onClick="{{ onJournal }}" style="display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-1);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer"><i data-lucide="book-open" width="15" height="15" style="color:var(--text-3)"></i>仕訳CSV（freee）</button>
           <button onClick="{{ onTransfer }}" style="display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-1);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer"><i data-lucide="download" width="15" height="15" style="color:var(--text-3)"></i>振込データ（CSV）</button>
           <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="secondary" size="md" onClick="{{ onPreview }}" hint-size="auto,40px">明細プレビュー</x-import>
-          <x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="primary" size="md" onClick="{{ onRun }}" hint-size="auto,40px">給与計算を実行</x-import>
+          <sc-if value="{{ finalized }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:500;background:var(--ok-bg);color:var(--ok-fg);border:1px solid var(--ok-border)"><i data-lucide="lock" width="14" height="14"></i>確定済み {{ finalizedAt }}</span>
+          <button onClick="{{ onUnfinalize }}" style="display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-family:inherit;font-size:13px;cursor:pointer">確定を解除</button></sc-if>
+          <sc-if value="{{ notFinalized }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="ToriokiDesignSystem_4ced92.Button" variant="primary" size="md" onClick="{{ onFinalize }}" hint-size="auto,40px">この月の給与を確定</x-import></sc-if>
         </div>
       </div>
 
@@ -179,6 +181,9 @@ class Component extends DCLogic {
   //   [name, 総支給, 社会保険料(社保＋雇用保険), 源泉所得税, 住民税]
   get pay() {
     const C = typeof window !== 'undefined' && window.PayrollCalc;
+    // 確定済みの月はスナップショット（実履歴）を表示
+    const snap = (typeof window !== 'undefined' && window.HRData && window.HRData.snapshotOf) ? window.HRData.snapshotOf(this._ym()) : null;
+    if (snap) return snap.rows.map(r => [r.name, r.gross, r.social + r.employment, r.incomeTax, r.residentTax]);
     const emps = (typeof window !== 'undefined' && window.HRData && window.HRData.employees) || [];
     return emps.map(e => {
       const em = (window.HRData && window.HRData.employeeWithAttendance) ? window.HRData.employeeWithAttendance(e) : e;
@@ -193,6 +198,10 @@ class Component extends DCLogic {
 
   toggleTheme = () => this.setState(s => ({ themeAttr: s.themeAttr === 'dark' ? 'light' : 'dark' }));
   cycleMonth = () => this.setState(s => ({ monthIndex: (s.monthIndex + 1) % this.months.length }));
+  _ym() { const m = this.months[this.state.monthIndex].match(/(\d{4})年(\d{1,2})月/); return m[1] + '-' + ('0' + m[2]).slice(-2); }
+  _payMonth() { return +this.months[this.state.monthIndex].match(/年(\d{1,2})月/)[1]; }
+  onFinalize = () => { if (window.HRData && window.HRData.finalizeMonth) { window.HRData.finalizeMonth(this._ym(), this._payMonth()); this.setState({}); } };
+  onUnfinalize = () => { if (window.HRData && window.HRData.unfinalizeMonth) { window.HRData.unfinalizeMonth(this._ym()); this.setState({}); } };
   fmt = (n) => n.toLocaleString('ja-JP');
   yen = (n) => '¥' + n.toLocaleString('ja-JP');
 
@@ -275,6 +284,10 @@ class Component extends DCLogic {
       periodLabel: this.periods[this.state.monthIndex],
       cycleMonth: this.cycleMonth,
       navItems,
+      finalized: !!(window.HRData && window.HRData.snapshotOf && window.HRData.snapshotOf(this._ym())),
+      notFinalized: !(window.HRData && window.HRData.snapshotOf && window.HRData.snapshotOf(this._ym())),
+      finalizedAt: (() => { const sp = window.HRData && window.HRData.snapshotOf && window.HRData.snapshotOf(this._ym()); return sp ? (sp.finalizedAt || '').replace('T', ' ').slice(0, 16) : ''; })(),
+      onFinalize: this.onFinalize, onUnfinalize: this.onUnfinalize,
       onRun: () => {}, onPreview: () => { if (typeof window !== 'undefined') window.location.href = '給与明細.dc.html'; }, onTransfer: this.onTransfer, onJournal: this.onJournal,
       s_people: this.pay.length,
       s_gross: this.yen(tg), s_deduct: this.yen(ti + tt + tr), s_net: this.yen(tn),

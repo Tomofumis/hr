@@ -75,6 +75,44 @@
     return m;
   };
 
+  // 月次スナップショット（給与の確定）。給与計算の「確定」で当月の全員分計算結果を
+  // 保存し、賃金台帳・源泉徴収簿・ポータルの過去明細が実履歴を参照できるようにする。
+  global.HRData.snapshots = function () {
+    try { return JSON.parse(global.localStorage.getItem('hr_snapshots') || '{}'); } catch (e) { return {}; }
+  };
+  global.HRData.snapshotOf = function (ym) { return global.HRData.snapshots()[ym] || null; };
+  global.HRData.finalizeMonth = function (ym, payMonth) {
+    try {
+      var C = global.PayrollCalc;
+      if (!C) return null;
+      var prev = global.HRData.period.payMonth;
+      if (payMonth) global.HRData.period.payMonth = payMonth;
+      var rows = global.HRData.employees.map(function (e) {
+        var m = global.HRData.employeeWithAttendance(e);
+        var x = C.calc(m);
+        return { code: e.code, name: e.name, base: x.base, overtime: x.overtime, commute: x.commute,
+          gross: x.gross, health: x.health, care: x.care, childCare: x.childCare, pension: x.pension,
+          social: x.social, employment: x.employment, incomeTax: x.incomeTax, residentTax: x.residentTax,
+          deduction: x.deduction, net: x.net, employerTotal: x.employer ? x.employer.total : 0, totalCost: x.totalCost || x.gross };
+      });
+      global.HRData.period.payMonth = prev;
+      var totals = rows.reduce(function (a, r) {
+        a.gross += r.gross; a.net += r.net; a.deduction += r.deduction; a.totalCost += r.totalCost; return a;
+      }, { gross: 0, net: 0, deduction: 0, totalCost: 0 });
+      var all = global.HRData.snapshots();
+      all[ym] = { finalizedAt: new Date().toISOString(), rows: rows, totals: totals };
+      global.localStorage.setItem('hr_snapshots', JSON.stringify(all));
+      global.HRData.audit('給与の確定', ym + '（' + rows.length + '名・総支給 ' + totals.gross.toLocaleString('ja-JP') + '）');
+      return all[ym];
+    } catch (e) { return null; }
+  };
+  global.HRData.unfinalizeMonth = function (ym) {
+    try {
+      var all = global.HRData.snapshots();
+      if (all[ym]) { delete all[ym]; global.localStorage.setItem('hr_snapshots', JSON.stringify(all)); global.HRData.audit('給与確定の解除', ym); }
+    } catch (e) {}
+  };
+
   // 変更履歴（監査ログ）。主要な保存操作を localStorage（hr_audit・最大200件）に記録する。
   global.HRData.audit = function (action, detail) {
     try {

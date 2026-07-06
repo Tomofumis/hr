@@ -287,8 +287,19 @@ class Component extends DCLogic {
     const pay = this._myPay();
     const bonus = (typeof window !== 'undefined' && window.PayrollCalc && this._me())
       ? window.PayrollCalc.calcBonus(this._me(), (this._me().bonus || 0)) : null;
+    const snapNet = (mm) => {
+      const HR = window.HRData;
+      const sp = HR && HR.snapshotOf && HR.snapshotOf('2026-' + ('0' + mm).slice(-2));
+      if (!sp) return null;
+      const r = sp.rows.find(x => x.code === this.ME);
+      return r ? r : null;
+    };
+    const histItem = (mm, demo) => {
+      const r = snapNet(mm);
+      return [String(mm), mm + '月支払分' + (r ? '（実績）' : ''), r ? this.fmtYen(r.net) : demo, r ? 'snap-' + mm : undefined];
+    };
     const giveYears = [
-      { year: '2026年', items: [['6', '6月支払分', pay ? this.fmtYen(pay.net) : '—', 'now'], ['5', '5月支払分', '338,490円'], ['4', '4月支払分', '426,377円'], ['3', '3月支払分', '371,888円'], ['2', '2月支払分', '370,880円'], ['1', '1月支払分', '297,605円']] },
+      { year: '2026年', items: [['6', '6月支払分', pay ? this.fmtYen(pay.net) : '—', 'now'], histItem(5, '338,490円'), histItem(4, '426,377円'), histItem(3, '371,888円'), histItem(2, '370,880円'), histItem(1, '297,605円')] },
       { year: '2025年', items: [['12', '12月支払分', '402,902円'], ['11', '11月支払分', '367,656円'], ['10', '10月支払分', '412,692円'], ['9', '9月支払分', '387,744円'], ['8', '8月支払分', '391,778円'], ['7', '7月支払分', '408,162円']] },
     ];
     const bonusYears = [
@@ -326,6 +337,20 @@ class Component extends DCLogic {
         ['社会保険料', '−' + f(bonus.social), 'var(--text-3)'],
         ['源泉所得税', '−' + f(bonus.incomeTax), 'var(--text-3)'],
       ].map(([label, value, color]) => ({ label, value, color }));
+    } else if (open && String(open).startsWith('snap-')) {
+      const mm = +String(open).slice(5);
+      const r = snapNet(mm);
+      if (r) {
+        payDetailTitle = '2026年' + mm + '月支払分（確定済み実績）';
+        payDetailNet = this.fmtYen(r.net);
+        const f = (n) => Number(n || 0).toLocaleString('ja-JP');
+        payDetailRows = [
+          ['基本給', f(r.base), 'var(--text-1)'], ['残業手当', f(r.overtime), 'var(--text-1)'], ['通勤手当', f(r.commute), 'var(--text-1)'],
+          ['総支給', f(r.gross), 'var(--text-1)'],
+          ['社会保険料', '−' + f(r.social), 'var(--text-3)'], ['雇用保険料', '−' + f(r.employment), 'var(--text-3)'],
+          ['所得税', '−' + f(r.incomeTax), 'var(--text-3)'], ['住民税', '−' + f(r.residentTax), 'var(--text-3)'],
+        ].map(([label, value, color]) => ({ label, value, color }));
+      }
     } else if (open) {
       payDetailTitle = '過去分の明細';
       payDetailNet = '';
