@@ -1,0 +1,13 @@
+{
+  "name": "給与デスク",
+  "short_name": "給与デスク",
+  "description": "吉田国際特許事務所向け 給与・労務プロトタイプ",
+  "start_url": "./個人ページ.dc.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f2",
+  "theme_color": "#0f7d74",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
