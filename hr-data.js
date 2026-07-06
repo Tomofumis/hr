@@ -54,6 +54,7 @@
       var all = JSON.parse(global.localStorage.getItem('hr_attendance') || '{}');
       all[code] = data;
       global.localStorage.setItem('hr_attendance', JSON.stringify(all));
+      global.HRData.audit('勤怠の締め確定', code + '：時間外 ' + Math.floor((data.overtimeMin || 0) / 60) + '時間');
     } catch (e) {}
   };
   global.HRData.attendanceOf = function (code) {
@@ -74,6 +75,21 @@
     return m;
   };
 
+  // 変更履歴（監査ログ）。主要な保存操作を localStorage（hr_audit・最大200件）に記録する。
+  global.HRData.audit = function (action, detail) {
+    try {
+      if (!global.localStorage) return;
+      var log = JSON.parse(global.localStorage.getItem('hr_audit') || '[]');
+      log.unshift({ t: new Date().toISOString(), action: action, detail: detail || '' });
+      if (log.length > 200) log.length = 200;
+      global.localStorage.setItem('hr_audit', JSON.stringify(log));
+    } catch (e) {}
+  };
+  global.HRData.auditLog = function () {
+    try { return JSON.parse(global.localStorage.getItem('hr_audit') || '[]'); } catch (e) { return []; }
+  };
+  global.HRData.clearAudit = function () { try { global.localStorage.removeItem('hr_audit'); } catch (e) {} };
+
   // 休暇・残業申請ストア（localStorage）。ポータルが申請し、管理（休暇・有給）が承認/却下する。
   global.HRData.requests = function () {
     try { return JSON.parse(global.localStorage.getItem('hr_requests') || '[]'); } catch (e) { return []; }
@@ -85,6 +101,7 @@
       req.status = req.status || '承認待ち';
       all.unshift(req);
       global.localStorage.setItem('hr_requests', JSON.stringify(all));
+      global.HRData.audit('申請の提出', (req.name || req.code) + '：' + req.type + '（' + req.detail + '）');
       return req.id;
     } catch (e) { return null; }
   };
@@ -92,7 +109,7 @@
     try {
       var all = global.HRData.requests();
       var r = all.find(function (x) { return x.id === id; });
-      if (r) { r.status = status; global.localStorage.setItem('hr_requests', JSON.stringify(all)); }
+      if (r) { r.status = status; global.localStorage.setItem('hr_requests', JSON.stringify(all)); global.HRData.audit('申請の' + status, (r.name || r.code) + '：' + r.type); }
     } catch (e) {}
   };
 
@@ -130,6 +147,7 @@
       // 実行中の HRData にも即時反映
       var e = global.HRData.employees.find(function (x) { return x.code === code; });
       if (e) Object.assign(e, patch);
+      global.HRData.audit('従業員マスタの編集', code + '：' + Object.keys(patch).join('・'));
     } catch (e2) {}
   };
   try {

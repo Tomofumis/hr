@@ -152,6 +152,28 @@
         </div>
       </section>
 
+      <section style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:11px">
+          <span style="width:34px;height:34px;border-radius:9px;background:var(--accent-soft);display:grid;place-items:center;flex:0 0 auto"><i data-lucide="history" width="17" height="17" style="color:var(--accent)"></i></span>
+          <div style="display:flex;flex-direction:column;flex:1"><span style="font-size:15px;font-weight:500">変更履歴</span><span style="font-size:12px;color:var(--text-3)">マスタ編集・勤怠確定・申請などの操作ログ（このブラウザ・最大200件）</span></div>
+          <button onClick="{{ onClearAudit }}" style="padding:7px 13px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-family:inherit;font-size:12px;cursor:pointer">クリア</button>
+        </div>
+        <sc-if value="{{ hasAudit }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column">
+            <sc-for list="{{ auditRows }}" as="a" hint-placeholder-count="8">
+              <div style="display:grid;grid-template-columns:150px 150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--border-hairline)">
+                <span style="font-size:12px;color:var(--text-3);font-family:var(--font-mono)">{{ a.time }}</span>
+                <span style="font-size:13px;font-weight:500">{{ a.action }}</span>
+                <span style="font-size:13px;color:var(--text-2)">{{ a.detail }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ noAudit }}" hint-placeholder-val="{{ true }}">
+          <span style="font-size:13px;color:var(--text-3)">まだ履歴がありません。</span>
+        </sc-if>
+      </section>
+
       <div style="position:sticky;bottom:0;z-index:4;margin:0 -28px;padding:14px 28px;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;gap:12px">
         <sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}">
           <span style="margin-right:auto;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--sev-warn-fg)"><i data-lucide="circle-dot" width="14" height="14"></i>未保存の変更があります</span>
@@ -311,6 +333,12 @@ class Component extends DCLogic {
       dirty, clean: !dirty,
       onSave: this.onSave, onCancel: this.onCancel,
       onExport: this.onExport, onImport: this.onImport,
+      auditRows: (window.HRData && window.HRData.auditLog ? window.HRData.auditLog() : []).slice(0, 20).map(a => ({
+        time: (a.t || '').replace('T', ' ').slice(5, 16), action: a.action, detail: a.detail,
+      })),
+      hasAudit: !!(window.HRData && window.HRData.auditLog && window.HRData.auditLog().length),
+      noAudit: !(window.HRData && window.HRData.auditLog && window.HRData.auditLog().length),
+      onClearAudit: () => { if (window.HRData && window.HRData.clearAudit) window.HRData.clearAudit(); this.setState({}); },
       hasBackupMsg: !!this.state.backupMsg, backupMsg: this.state.backupMsg,
     };
   }
