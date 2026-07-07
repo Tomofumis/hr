@@ -320,10 +320,18 @@ class Component extends DCLogic {
   };
 
   // 従業員は共通マスタを参照し、payroll-calc.js で支給・控除の内訳まで計算する（勤怠の確定残業も反映）。
+  _ym() { const m = this.months[this.state.monthIndex].match(/(\d{4})年(\d{1,2})月/); return m[1] + '-' + ('0' + m[2]).slice(-2); }
   get payroll() {
     const C = typeof window !== 'undefined' && window.PayrollCalc;
     const HR = typeof window !== 'undefined' && window.HRData;
     if (!C || !HR || !HR.employees) return [];
+    // 選択月が確定済みならスナップショット（実績）を表示
+    const snap = HR.snapshotOf && HR.snapshotOf(this._ym());
+    if (snap) return snap.rows.map(r => ({
+      name: r.name, gross: r.gross, ins: r.social + r.employment, tax: r.incomeTax, resident: r.residentTax, net: r.net, totalCost: r.totalCost,
+      supply: [['基本給', r.base], ['残業手当', r.overtime], ['通勤手当', r.commute]],
+      deduct: [['健康保険', r.health + r.care + r.childCare], ['厚生年金', r.pension], ['雇用保険', r.employment], ['源泉所得税', r.incomeTax], ['住民税', r.residentTax]],
+    }));
     return HR.employees.map(e => {
       const x = C.calc(HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e);
       return {
@@ -334,7 +342,7 @@ class Component extends DCLogic {
     });
   }
 
-  componentDidMount() { this._icons(); }
+  componentDidMount() { this._icons(); this._initMonth(); }
   componentDidUpdate() { this._icons(); }
   _icons() {
     if (!window.lucide || !window.lucide.createIcons) { setTimeout(() => this._icons(), 140); return; }
@@ -344,7 +352,16 @@ class Component extends DCLogic {
   fmt = (n) => n.toLocaleString('ja-JP');
 
   toggleTheme = () => this.setState(s => ({ themeAttr: s.themeAttr === 'dark' ? 'light' : 'dark' }));
-  cycleMonth = () => this.setState(s => ({ monthIndex: (s.monthIndex + 1) % this.months.length }));
+  cycleMonth = () => this.setState(s => {
+    const next = (s.monthIndex + 1) % this.months.length;
+    if (window.HRData && window.HRData.setPayMonth) window.HRData.setPayMonth(5 + next);   // months は5〜7月
+    return { monthIndex: next };
+  });
+  _initMonth() {
+    const pm = (window.HRData && window.HRData.period && window.HRData.period.payMonth) || 6;
+    const idx = Math.min(Math.max(pm - 5, 0), this.months.length - 1);
+    if (idx !== this.state.monthIndex) this.setState({ monthIndex: idx });
+  }
   // 未解消の勤怠異常を、設定のリマインド先メールアドレス宛の下書きとして開く（mailto）
   onRemind = () => {
     const HR = window.HRData || {};

@@ -188,12 +188,21 @@ class Component extends DCLogic {
     });
   }
 
-  componentDidMount() { this._icons(); }
+  componentDidMount() { this._icons(); this._initMonth(); }
   componentDidUpdate() { this._icons(); }
   _icons() { if (!window.lucide || !window.lucide.createIcons) { setTimeout(() => this._icons(), 140); return; } try { window.lucide.createIcons(); } catch (e) {} }
 
   toggleTheme = () => this.setState(s => ({ themeAttr: s.themeAttr === 'dark' ? 'light' : 'dark' }));
-  cycleMonth = () => this.setState(s => ({ monthIndex: (s.monthIndex + 1) % this.months.length }));
+  cycleMonth = () => this.setState(s => {
+    const next = (s.monthIndex + 1) % this.months.length;
+    if (window.HRData && window.HRData.setPayMonth) window.HRData.setPayMonth(5 + next);   // months は5〜7月
+    return { monthIndex: next };
+  });
+  _initMonth() {
+    const pm = (window.HRData && window.HRData.period && window.HRData.period.payMonth) || 6;
+    const idx = Math.min(Math.max(pm - 5, 0), this.months.length - 1);
+    if (idx !== this.state.monthIndex) this.setState({ monthIndex: idx });
+  }
   _ym() { const m = this.months[this.state.monthIndex].match(/(\d{4})年(\d{1,2})月/); return m[1] + '-' + ('0' + m[2]).slice(-2); }
   _payMonth() { return +this.months[this.state.monthIndex].match(/年(\d{1,2})月/)[1]; }
   onFinalize = () => { if (window.HRData && window.HRData.finalizeMonth) { window.HRData.finalizeMonth(this._ym(), this._payMonth()); this.setState({}); } };

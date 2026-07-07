@@ -42,7 +42,7 @@
     ],
     // 通知設定（勤怠異常のリマインド先。設定画面で変更可）
     notify: { email: 'mirumiru.ip@gmail.com', slackWebhook: '', discordWebhook: '' },
-    // 支払期間（住民税の6月特殊月判定などに使用）
+    // 支払期間（住民税の6月特殊月判定などに使用）。選択月は localStorage で全画面共有。
     period: { year: 2026, payMonth: 6 },
     // 従業員マスタ（単一の真実）。各画面はこれを参照する。
     // 明細チェック用：base/hourly/workedHours/standardMonthly/care/socialApplicable/taxColumn/
@@ -59,6 +59,21 @@
       { code: 'A-007', name: '新村', type: '月給', base: 240000, standardMonthly: 240000, care: false, socialApplicable: true, taxColumn: '甲', dependents: 0, residentTax: 0, prevResidentTax: 0, commute: 8000, overtimeMin: 0, prorate: { worked: 10, scheduled: 21, dept: '事務', joined: '2026/06/16', kubun: '正社員', status: '在籍', usedLeave: 0 }, prevPay: 0, grade: 'B', bonus: 0 },
     ],
   };
+
+  // 選択中の支払月（ヘッダーの月セレクタ）。全画面で共有し、計算（住民税の
+  // 6月特殊月など）とスナップショット参照に反映する。
+  global.HRData.setPayMonth = function (m) {
+    try {
+      global.HRData.period.payMonth = m;
+      if (global.localStorage) global.localStorage.setItem('hr_paymonth', String(m));
+    } catch (e) {}
+  };
+  try {
+    if (global.localStorage) {
+      var pm = parseInt(global.localStorage.getItem('hr_paymonth') || '', 10);
+      if (pm >= 1 && pm <= 12) global.HRData.period.payMonth = pm;
+    }
+  } catch (e) {}
 
   // 勤怠の確定値ストア（localStorage）。勤怠編集が締め申請時に保存し、給与計算・
   // 明細チェックが従業員コードで参照して残業手当の計算に反映する（勤怠→給与の連携）。
