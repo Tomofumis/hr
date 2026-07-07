@@ -208,12 +208,21 @@ class Component extends DCLogic {
     return HR.employeeWithAttendance ? HR.employees.map(e => HR.employeeWithAttendance(e)) : HR.employees;
   }
 
-  componentDidMount() { this._icons(); }
+  componentDidMount() { this._icons(); this._initMonth(); }
   componentDidUpdate() { this._icons(); }
   _icons() { if (!window.lucide || !window.lucide.createIcons) { setTimeout(() => this._icons(), 140); return; } try { window.lucide.createIcons(); } catch (e) {} }
 
   toggleTheme = () => this.setState(s => ({ themeAttr: s.themeAttr === 'dark' ? 'light' : 'dark' }));
-  cycleMonth = () => this.setState(s => ({ monthIndex: (s.monthIndex + 1) % this.months.length }));
+  cycleMonth = () => this.setState(s => {
+    const next = (s.monthIndex + 1) % this.months.length;
+    if (window.HRData && window.HRData.setPayMonth) window.HRData.setPayMonth(5 + next);   // months は5〜7月
+    return { monthIndex: next };
+  });
+  _initMonth() {
+    const pm = (window.HRData && window.HRData.period && window.HRData.period.payMonth) || 6;
+    const idx = Math.min(Math.max(pm - 5, 0), this.months.length - 1);
+    if (idx !== this.state.monthIndex) this.setState({ monthIndex: idx });
+  }
   toggleWarnOnly = () => this.setState(s => ({ warnOnly: !s.warnOnly }));
   select = (i) => this.setState({ selected: i });
   _num = (e) => { const v = parseInt(e.target.value, 10); return isNaN(v) ? 0 : v; };
