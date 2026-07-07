@@ -205,7 +205,11 @@ class Component extends DCLogic {
     const HR = typeof window !== 'undefined' && window.HRData;
     if (!HR || !HR.employees || !HR.employees.length) return [];
     // 勤怠編集で確定した残業（時間外・深夜・法定休日）があれば反映（勤怠→給与の連携）
-    return HR.employeeWithAttendance ? HR.employees.map(e => HR.employeeWithAttendance(e)) : HR.employees;
+    const demo = !HR.demoMode || HR.demoMode();
+    return HR.employees.map(e => {
+      const m = HR.employeeWithAttendance ? HR.employeeWithAttendance(e) : e;
+      return demo ? m : { ...m, actualDelta: undefined };
+    });
   }
 
   componentDidMount() { this._icons(); this._initMonth(); }

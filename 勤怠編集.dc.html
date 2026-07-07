@@ -477,7 +477,7 @@ class Component extends DCLogic {
     const ok = !(t.alerts > 0 || t.over36);
     // 締め確定できたら、当月の残業（時間外）・深夜・法定休日を共通ストアへ保存し給与へ連携
     if (ok && typeof window !== 'undefined' && window.HRData && window.HRData.saveAttendance) {
-      window.HRData.saveAttendance(this._emp().code, { overtimeMin: t.ot, nightMin: t.night, holidayMin: t.holi });
+      window.HRData.saveAttendance(this._emp().code, { overtimeMin: t.ot, nightMin: t.night, holidayMin: t.holi, workedHours: Math.round(t.total / 60 * 100) / 100 });
     }
     this.setState({ submitted: ok });
   };

@@ -60,6 +60,15 @@
     ],
   };
 
+  // デモモード：明細チェックの検証用のズレ（actualDelta）を有効にするか。
+  // 実運用では OFF にして「計算＝実績」の状態から使い始める。
+  global.HRData.demoMode = function () {
+    try { return (global.localStorage && global.localStorage.getItem('hr_demo')) !== 'off'; } catch (e) { return true; }
+  };
+  global.HRData.setDemoMode = function (on) {
+    try { if (global.localStorage) global.localStorage.setItem('hr_demo', on ? 'on' : 'off'); } catch (e) {}
+  };
+
   // 選択中の支払月（ヘッダーの月セレクタ）。全画面で共有し、計算（住民税の
   // 6月特殊月など）とスナップショット参照に反映する。
   global.HRData.setPayMonth = function (m) {
@@ -101,6 +110,8 @@
     if (a.overtimeMin != null) m.overtimeMin = a.overtimeMin;
     if (a.nightMin != null) m.nightMin = a.nightMin;
     if (a.holidayMin != null) m.holidayMin = a.holidayMin;
+    // 時給者は確定した総労働時間を基本給の計算（時給×時間）に反映
+    if (m.type === '時給' && a.workedHours != null) m.workedHours = a.workedHours;
     return m;
   };
 

@@ -150,6 +150,10 @@
           <label style="display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-1);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer"><i data-lucide="upload" width="15" height="15" style="color:var(--text-3)"></i>インポート<input type="file" accept=".json" onChange="{{ onImport }}" style="display:none"></label>
           <sc-if value="{{ hasBackupMsg }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--ok-fg)">{{ backupMsg }}</span></sc-if>
         </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:12px;border-top:1px solid var(--border-hairline)">
+          <div style="display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:500">デモデータのズレを表示</span><span style="font-size:13px;color:var(--text-2)">明細チェックの検証用のズレ（中原の社保・張の通勤）。実運用ではOFF</span></div>
+          <button onClick="{{ onToggleDemo }}" style="{{ demoBtnStyle }}">{{ demoLabel }}</button>
+        </div>
       </section>
 
       <section style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
@@ -329,6 +333,9 @@ class Component extends DCLogic {
       dirty, clean: !dirty,
       onSave: this.onSave, onCancel: this.onCancel,
       onExport: this.onExport, onImport: this.onImport,
+      onToggleDemo: () => { const HR = window.HRData; HR.setDemoMode(!HR.demoMode()); this.setState({}); },
+      demoLabel: (window.HRData && window.HRData.demoMode()) ? 'ON（デモ）' : 'OFF（実運用）',
+      demoBtnStyle: 'padding:8px 16px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;' + ((window.HRData && window.HRData.demoMode()) ? 'border:1px solid var(--sev-warn-border);background:var(--sev-warn-bg);color:var(--sev-warn-fg)' : 'border:1px solid var(--ok-border);background:var(--ok-bg);color:var(--ok-fg)'),
       auditRows: (window.HRData && window.HRData.auditLog ? window.HRData.auditLog() : []).slice(0, 20).map(a => ({
         time: (a.t || '').replace('T', ' ').slice(5, 16), action: a.action, detail: a.detail,
       })),
