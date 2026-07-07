@@ -186,18 +186,14 @@ class Component extends DCLogic {
   state = { themeAttr: '', monthIndex: 1, selected: 2, warnOnly: false, master: null };
   months = ['2026年5月度', '2026年6月度', '2026年7月度'];
 
-  nav = [
-    ['ダッシュボード', 'layout-dashboard', '給与ダッシュボード.dc.html', false],
-    ['従業員', 'users', '従業員.dc.html', false],
-    ['勤怠', 'clock', '勤怠.dc.html', false],
-    ['休暇・有給', 'palmtree', '休暇・有給.dc.html', false],
-    ['給与計算', 'calculator', '給与計算.dc.html', false],
-    ['明細チェック', 'clipboard-check', '明細チェック.dc.html', true],
-    ['賞与', 'gift', '賞与.dc.html', false],
-    ['年末調整', 'file-text', '年末調整.dc.html', false],
-    ['書類', 'folder', '書類.dc.html', false],
-    ['設定', 'settings', '設定.dc.html', false],
-  ];
+  get nav() {
+    const NAV = (typeof window !== 'undefined' && window.HRData && window.HRData.NAV) || [];
+    let here = '';
+    try { here = decodeURIComponent((window.location.pathname.split('/').pop() || '')); } catch (e) {}
+    // 書類配下の帳票・手続きページは「書類・手続き」をactiveにする
+    const DOC_CHILDREN = ['算定月変.dc.html', '賃金台帳.dc.html', '源泉徴収簿.dc.html', '退職手続.dc.html', '入社手続.dc.html', '就労証明書.dc.html'];
+    return NAV.map(([label, icon, href]) => [label, icon, href, href === here || (href === '書類.dc.html' && DOC_CHILDREN.indexOf(here) >= 0)]);
+  }
 
   cats = ['基本給', '残業', '社保', '雇保', '所得税', '住民税', '通勤', '差引'];
   catsLong = { '基本給': '基本給', '残業': '残業手当', '社保': '社会保険料', '雇保': '雇用保険料', '所得税': '所得税', '住民税': '住民税', '通勤': '通勤手当', '差引': '差引支給額' };
