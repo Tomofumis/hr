@@ -105,18 +105,14 @@
 }">
 class Component extends DCLogic {
   state = { themeAttr: '' };
-  nav = [
-    ['ダッシュボード', 'layout-dashboard', '給与ダッシュボード.dc.html', false],
-    ['従業員', 'users', '従業員.dc.html', false],
-    ['勤怠', 'clock', '勤怠.dc.html', false],
-    ['休暇・有給', 'palmtree', '休暇・有給.dc.html', false],
-    ['給与計算', 'calculator', '給与計算.dc.html', false],
-    ['明細チェック', 'clipboard-check', '明細チェック.dc.html', false],
-    ['賞与', 'gift', '賞与.dc.html', false],
-    ['年末調整', 'file-text', '年末調整.dc.html', false],
-    ['書類', 'folder', '書類.dc.html', true],
-    ['設定', 'settings', '設定.dc.html', false],
-  ];
+  get nav() {
+    const NAV = (typeof window !== 'undefined' && window.HRData && window.HRData.NAV) || [];
+    let here = '';
+    try { here = decodeURIComponent((window.location.pathname.split('/').pop() || '')); } catch (e) {}
+    // 書類配下の帳票・手続きページは「書類・手続き」をactiveにする
+    const DOC_CHILDREN = ['算定月変.dc.html', '賃金台帳.dc.html', '源泉徴収簿.dc.html', '退職手続.dc.html', '入社手続.dc.html', '就労証明書.dc.html'];
+    return NAV.map(([label, icon, href]) => [label, icon, href, href === here || (href === '書類.dc.html' && DOC_CHILDREN.indexOf(here) >= 0)]);
+  }
 
   componentDidMount() { this._icons(); }
   componentDidUpdate() { this._icons(); }

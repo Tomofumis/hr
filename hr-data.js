@@ -26,6 +26,20 @@
       holidayMult: 1.35,   // 法定休日労働の割増
       over60Mult: 1.50,    // 月60時間超の時間外の割増
     },
+    // サイドバーの共通ナビ（単一の真実）。各ページは HRData.NAV を参照し、
+    // active はページ自身のファイル名との一致で判定する。
+    NAV: [
+      ['ダッシュボード', 'layout-dashboard', '給与ダッシュボード.dc.html'],
+      ['従業員', 'users', '従業員.dc.html'],
+      ['勤怠', 'clock', '勤怠.dc.html'],
+      ['休暇・有給', 'palmtree', '休暇・有給.dc.html'],
+      ['給与計算', 'calculator', '給与計算.dc.html'],
+      ['明細チェック', 'clipboard-check', '明細チェック.dc.html'],
+      ['賞与', 'gift', '賞与.dc.html'],
+      ['年末調整', 'file-text', '年末調整.dc.html'],
+      ['書類・手続き', 'folder', '書類.dc.html'],
+      ['設定', 'settings', '設定.dc.html'],
+    ],
     // 通知設定（勤怠異常のリマインド先。設定画面で変更可）
     notify: { email: 'mirumiru.ip@gmail.com', slackWebhook: '', discordWebhook: '' },
     // 支払期間（住民税の6月特殊月判定などに使用）
